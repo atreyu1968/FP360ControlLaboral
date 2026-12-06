@@ -28,7 +28,7 @@ try{
  await go(admin,'plantilla');
  const link=admin.locator('#plantilla tbody tr').filter({hasText:'one@example.invalid'}).locator('a');
  const profileURL=await link.getAttribute('href');
- await link.click();await admin.getByRole('heading',{name:'Datos profesionales'}).waitFor();
+ await link.click();await admin.getByRole('heading',{name:'Datos profesionales',exact:true}).waitFor();
  const upload=form(admin,'photo_upload');
  // 1x1 PNG generated from a known fixture.
  const png=await fs.readFile('/tmp/fp360-ci-photo.png');
