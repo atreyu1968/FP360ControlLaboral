@@ -16,7 +16,7 @@ try{
                 unset($_SESSION['staff_preview']);
                 $f=$_FILES['csv']??[];
                 if(($f['error']??1)!==UPLOAD_ERR_OK||!is_uploaded_file($f['tmp_name'])||filesize($f['tmp_name'])>262144)throw new DomainException('Seleccione un CSV de hasta 256 KB.');
-                $raw=file_get_contents($f['tmp_name']);$preview=staff_csv($raw);staff_validate($cid,$preview);
+                $raw=file_get_contents($f['tmp_name']);$candidate=staff_csv($raw);staff_validate($cid,$candidate);$preview=$candidate;
                 $_SESSION['staff_preview']=['cid'=>$cid,'actor'=>$actor,'expires'=>time()+600,'raw'=>$raw];
             }elseif($action==='import'){
                 $saved=$_SESSION['staff_preview']??null;unset($_SESSION['staff_preview']);
