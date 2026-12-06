@@ -62,7 +62,7 @@ function correction_decide(int $cid,int $actor,int $id,string $decision,string $
     try{
         $m=query('SELECT role FROM memberships WHERE company_id=? AND user_id=? AND active=1 FOR UPDATE',[$cid,$actor])->fetch();
         if(!$m || !can_manage_people($m['role']))throw new DomainException('Sin permisos de resolución.');
-        $c=query('SELECT * FROM clock_corrections WHERE company_id=? AND id=?',[$cid,$id])->fetch();
+        $c=query('SELECT * FROM clock_corrections WHERE company_id=? AND id=? FOR UPDATE',[$cid,$id])->fetch();
         if(!$c || (int)$c['user_id']===$actor)throw new DomainException('Solicitud no autorizada.');
         $uid=(int)$c['user_id'];
         if(!query('SELECT user_id FROM employees WHERE company_id=? AND user_id=? FOR UPDATE',[$cid,$uid])->fetch())throw new DomainException('Empleado no encontrado.');
