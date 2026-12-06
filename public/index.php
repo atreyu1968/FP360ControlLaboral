@@ -60,7 +60,7 @@ try {
             if ($action==='select_company') {
                 $selected=current_membership($uid,(int)($_POST['company']??0));
                 if (!$selected) throw new DomainException('Empresa no autorizada.');
-                unset($_SESSION['terminal_token'],$_SESSION['terminal_company']);
+                unset($_SESSION['terminal_token'],$_SESSION['terminal_company'],$_SESSION['new_api_key'],$_SESSION['staff_preview']);
                 $_SESSION['company']=(int)$selected['id'];
                 redirect_home();
             }
@@ -101,7 +101,7 @@ try {
                 elseif($action==='leave_decide' && (($role==='employee' && ($_POST['decision']??'')==='cancelled')||(can_manage_people($role)&&in_array($_POST['decision']??'',['approved','rejected'],true))))leave_decide($cid,$uid,(int)($_POST['id']??0),(string)$_POST['decision'],(string)($_POST['note']??''));
                 elseif($action==='holiday_create' && can_manage_people($role))holiday_create($cid,$uid,$_POST);
                 else throw new DomainException('Operación no autorizada.');
-                header('Location: /#vacaciones',true,303);exit;
+                header('Location: /#'.match($action){'holiday_create'=>'festivos','leave_decide'=>'ausencias-solicitudes',default=>'vacaciones'},true,303);exit;
             }
             if ($action==='bank_add' && $tenant && can_manage_people($role)) {
                 bank_add((int)$tenant['id'],$uid,$tenant['timezone'],$_POST);
@@ -203,7 +203,7 @@ try {
 <?php if(!$user): ?>
 <section class="panel login"><h1>Acceso a la plataforma</h1><p>Introduzca sus credenciales corporativas.</p><form method="post"><?=csrf_field()?><input type="hidden" name="action" value="login"><label>Correo electrónico<input type="email" name="email" required autocomplete="username"></label><label>Contraseña<input type="password" name="password" required autocomplete="current-password"></label><button>Iniciar sesión</button></form></section>
 <?php else: ?>
-<div class="intro"><h1>Bienvenido, <?=h($user['name'])?></h1><p>Versión 0.9.5.1-dev · Entorno de desarrollo</p></div>
+<div class="intro"><h1>Bienvenido, <?=h($user['name'])?></h1><p>Versión 0.9.6-rc1 · Entorno de desarrollo</p></div>
 <?php require __DIR__.'/../src/views/dashboard.php'; ?>
 <?php if($notifications) require __DIR__.'/../src/views/notifications.php'; ?>
 <section class="panel" id="empresa"><h2>Empresa activa</h2><form method="post" class="inline"><?=csrf_field()?><input type="hidden" name="action" value="select_company"><label>Empresa<select name="company" required><option value="">Seleccionar</option><?php foreach($companies as $c): ?><option value="<?=h($c['id'])?>" <?=($tenant && (int)$tenant['id']===(int)$c['id'])?'selected':''?>><?=h($c['name'])?></option><?php endforeach;?></select></label><button>Acceder</button></form><?php if($tenant): ?><p>Rol: <?=h($role)?> · Zona: <?=h($tenant['timezone'])?></p><?php endif;?></section>
