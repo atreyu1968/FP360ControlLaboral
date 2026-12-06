@@ -2,7 +2,7 @@
 
 Sistema multiempresa de registro horario y gestión laboral, autohospedado, con una modalidad didáctica para Formación Profesional.
 
-**Estado:** versión 0.9.5.1-dev. Código inicial de autenticación, multiempresa, fichajes, rectificaciones, terminal QR, planificación semanal y gestión de vacaciones y permisos. Incluye instalador para Ubuntu 24.04 LTS y pruebas iniciales de integración MariaDB. No es todavía un producto validado para producción.
+**Estado:** versión 0.9.7-dev. Código inicial de autenticación, multiempresa, fichajes, rectificaciones, terminal QR, planificación semanal y gestión de vacaciones y permisos. Incluye instalador para Ubuntu 24.04 LTS y pruebas iniciales de integración MariaDB. No es todavía un producto validado para producción.
 
 ## Objetivos
 - Registro de entrada, salida, pausas e incidencias mediante navegador, PWA y terminal QR.
@@ -36,7 +36,7 @@ La planificación anual muestra el calendario individual por colores y permite g
 
 ## Administración de plantilla
 
-Aplicar la migración 011_company_brand.sql. El administrador de empresa dispone de un directorio con filtros, altas CSV UTF-8 de hasta 100 empleados, vista previa válida durante diez minutos y confirmación de lote transaccional. Las contraseñas aleatorias se muestran una vez y deben entregarse individualmente por canal seguro. Los CSV pueden prepararse en Excel; no se importa XLSX directamente. Las bajas y reactivaciones afectan a la afiliación, conservan el historial y requieren motivo. No se permite dar de baja con una jornada abierta. Los departamentos son un catálogo complementario, no una restricción de las fichas existentes. La personalización comprende nombre visible, distintivo de iniciales y cuatro paletas en la cabecera principal y administración; no incluye carga de logotipos ni personalización de informes o acceso.
+Aplicar la migración 011_company_brand.sql. El administrador de empresa dispone de un directorio con filtros, altas CSV UTF-8 de hasta 100 empleados, vista previa válida durante diez minutos y confirmación de lote transaccional. Las contraseñas aleatorias se muestran una vez y deben entregarse individualmente por canal seguro. También se admite XLSX de una sola hoja, sin fórmulas, macros ni celdas combinadas, con plantilla descargable. Las bajas y reactivaciones afectan a la afiliación, conservan el historial y requieren motivo. No se permite dar de baja con una jornada abierta. Los departamentos son un catálogo complementario, no una restricción de las fichas existentes. La personalización comprende nombre visible, distintivo de iniciales y cuatro paletas en la cabecera principal y administración; admite además un logotipo gráfico en la cabecera principal y el informe imprimible. La pantalla de acceso anterior a seleccionar empresa conserva la identidad FP360.
 
 ## Desarrollo
 - [Arquitectura y requisitos](docs/arquitectura.md)
@@ -55,3 +55,12 @@ El proyecto se desarrolla con código e identidad visual propios. No incluye có
 ## Fotografías de empleados
 
 Migración 012_employee_photos.sql. RRHH y administración pueden añadir, sustituir y eliminar la fotografía desde la ficha individual. El trabajador consulta solo su propia imagen. La foto se almacena como JPEG normalizado (máximo 512 px en su dimensión mayor) en MariaDB, separada por empresa, y queda incluida en las copias de base de datos. Se descartan metadatos EXIF durante la recodificación; no se realiza reconocimiento facial. Las fotografías originales no se conservan. Se admiten JPEG, PNG y WebP hasta 5 MB y 12 megapíxeles. En instalaciones previas, ejecutar como root: apt-get update && apt-get install -y php8.3-gd antes de actualizar y reiniciar Apache. El instalador nuevo incluye GD. La eliminación de la foto activa no elimina las copias históricas de seguridad: aplicar su política de retención. Revisar la base jurídica, finalidad, necesidad y protección de datos antes de usar fotografías reales. No hay corrección automática de orientación EXIF en esta versión.
+
+## Cierre de funcionalidades 0.9.7-dev
+
+- Migraciones 013–017: geolocalización opcional durante el fichaje y teletrabajo declarado, logotipo, cola de correo, asesoría y aceptación documental. No se almacenan coordenadas personales; el resultado de ubicación no es prueba de presencia física. Una incidencia no elimina el registro.
+- Excel: máximo 100 filas, 2 MB comprimidos, una hoja, cinco columnas de la plantilla. Códigos con ceros iniciales deben ser texto. Se rechazan fórmulas, macros y estructuras no admitidas.
+- Avisos por correo: selección expresa en entrega documental o publicación de circular. Cola sin adjuntos, contenido genérico y acceso al portal. El operador configura un transporte local compatible con PHP mail() y ejecuta el trabajador CLI; no se envía correo sin selección expresa. Consultar docs/cierre-funcional.md.
+- Asesoría: delegaciones independientes por empresa, revocables; exclusivamente consulta y exportación de jornada. No se conceden permisos RRHH ni acceso a documentos privados.
+- Aceptación documental: confirmación expresa y reautenticación mediante contraseña, huella SHA-256, declaración y evidencia imprimible. No equivale por sí sola a firma avanzada o cualificada ni certifica la validez jurídica del contrato.
+- Estado: desarrollo estabilizado, sujeto a pruebas de instalación, seguridad, concurrencia, funcionamiento móvil y revisión jurídica antes de producción. El correo necesita configuración y comprobación con el transporte real.
