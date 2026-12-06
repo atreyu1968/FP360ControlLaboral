@@ -15,7 +15,7 @@ function terminal_sign(int $cid,int $wid,int $expires,string $secret): string {
     return $payload.'.'.hash_hmac('sha256',$payload,$secret);
 }
 function terminal_verify(string $token,string $secret,int $now): array {
-    if(!preg_match('/^([1-9][0-9]{0,17})\.([1-9][0-9]{0,17})\.([0-9]{10})\.([a-f0-9]{64})$/D',$token,$m))throw new DomainException('Código de terminal no válido.');
+    if(!preg_match('/^([1-9][0-9]{0,17})[.]([1-9][0-9]{0,17})[.]([0-9]{10})[.]([a-f0-9]{64})$/D',$token,$m))throw new DomainException('Código de terminal no válido.');
     $expires=(int)$m[3];
     if($expires<=$now||$expires>$now+120||!hash_equals(terminal_sign((int)$m[1],(int)$m[2],$expires,$secret),$token))throw new DomainException('Código caducado o no válido. Escanee de nuevo.');
     return ['company'=>(int)$m[1],'workplace'=>(int)$m[2],'expires'=>$expires];
@@ -29,7 +29,7 @@ function terminal_url(int $cid,int $wid): string {
     return terminal_origin().'/?terminal='.rawurlencode(terminal_sign($cid,$wid,time()+90,terminal_secret()));
 }
 function terminal_png(string $url): string {
-    $command=['/usr/bin/qrencode','-t','PNG','-o','-','-s','6','-m','4','--',$url];
+    $command=['/usr/bin/qrencode','-t','PNG','-o','-','-s','6','-m','4',$url];
     $p=proc_open($command,[0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes,null,null,['bypass_shell'=>true]);
     if(!is_resource($p))throw new RuntimeException('Generador QR no disponible.');
     fclose($pipes[0]);$png=stream_get_contents($pipes[1]);fclose($pipes[1]);stream_get_contents($pipes[2]);fclose($pipes[2]);
