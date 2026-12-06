@@ -2,7 +2,7 @@
 
 Sistema multiempresa de registro horario y gestión laboral, autohospedado, con una modalidad didáctica para Formación Profesional.
 
-**Estado:** versión 0.9.5-dev. Código inicial de autenticación, multiempresa, fichajes, rectificaciones, terminal QR, planificación semanal y gestión de vacaciones y permisos. Incluye instalador para Ubuntu 24.04 LTS y pruebas iniciales de integración MariaDB. No es todavía un producto validado para producción.
+**Estado:** versión 0.9.5.1-dev. Código inicial de autenticación, multiempresa, fichajes, rectificaciones, terminal QR, planificación semanal y gestión de vacaciones y permisos. Incluye instalador para Ubuntu 24.04 LTS y pruebas iniciales de integración MariaDB. No es todavía un producto validado para producción.
 
 ## Objetivos
 - Registro de entrada, salida, pausas e incidencias mediante navegador, PWA y terminal QR.
@@ -51,3 +51,7 @@ Aplicar la migración 011_company_brand.sql. El administrador de empresa dispone
 - [Proyectos e integraciones API](docs/proyectos-api.md)
 
 El proyecto se desarrolla con código e identidad visual propios. No incluye código ni recursos propietarios de terceros. No se concede una licencia de reutilización mediante este README.
+
+## Fotografías de empleados
+
+Migración 012_employee_photos.sql. RRHH y administración pueden añadir, sustituir y eliminar la fotografía desde la ficha individual. El trabajador consulta solo su propia imagen. La foto se almacena como JPEG normalizado (máximo 512 px en su dimensión mayor) en MariaDB, separada por empresa, y queda incluida en las copias de base de datos. Se descartan metadatos EXIF durante la recodificación; no se realiza reconocimiento facial. Las fotografías originales no se conservan. Se admiten JPEG, PNG y WebP hasta 5 MB y 12 megapíxeles. En instalaciones previas, ejecutar como root: apt-get update && apt-get install -y php8.3-gd antes de actualizar y reiniciar Apache. El instalador nuevo incluye GD. La eliminación de la foto activa no elimina las copias históricas de seguridad: aplicar su política de retención. Revisar la base jurídica, finalidad, necesidad y protección de datos antes de usar fotografías reales. No hay corrección automática de orientación EXIF en esta versión.
