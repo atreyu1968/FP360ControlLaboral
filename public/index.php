@@ -14,6 +14,7 @@ require __DIR__.'/../src/projects.php';
 require __DIR__.'/../src/integration.php';
 require __DIR__.'/../src/staff_admin.php';
 require __DIR__.'/../src/photos.php';
+require __DIR__.'/../src/location.php';
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
@@ -65,7 +66,7 @@ try {
                 redirect_home();
             }
             if ($action==='clock' && $tenant && $role==='employee') {
-                clock_record((int)$tenant['id'],$uid,(string)($_POST['kind']??''),(string)($_POST['request_id']??''),(string)($_SESSION['terminal_token']??''));
+                clock_record((int)$tenant['id'],$uid,(string)($_POST['kind']??''),(string)($_POST['request_id']??''),(string)($_SESSION['terminal_token']??''),$_POST);
                 unset($_SESSION['terminal_token'],$_SESSION['terminal_company']);
                 redirect_home();
             }
@@ -76,6 +77,9 @@ try {
             if ($action==='correction_decide' && $tenant && can_manage_people($role)) {
                 correction_decide((int)$tenant['id'],$uid,(int)($_POST['id']??0),(string)($_POST['decision']??''),(string)($_POST['reason']??''));
                 redirect_home();
+            }
+            if ($action==='geo_policy' && $tenant && $role==='company_admin') {
+                geo_policy((int)$tenant['id'],$uid,$_POST);header('Location: /#terminales',true,303);exit;
             }
             if ($action==='terminal_policy' && $tenant && $role==='company_admin') {
                 $cid=(int)$tenant['id'];$wid=(int)($_POST['workplace']??0);$required=isset($_POST['required'])?1:0;
@@ -203,7 +207,7 @@ try {
 <?php if(!$user): ?>
 <section class="panel login"><h1>Acceso a la plataforma</h1><p>Introduzca sus credenciales corporativas.</p><form method="post"><?=csrf_field()?><input type="hidden" name="action" value="login"><label>Correo electrónico<input type="email" name="email" required autocomplete="username"></label><label>Contraseña<input type="password" name="password" required autocomplete="current-password"></label><button>Iniciar sesión</button></form></section>
 <?php else: ?>
-<div class="intro"><h1>Bienvenido, <?=h($user['name'])?></h1><p>Versión 0.9.6-rc1 · Entorno de desarrollo</p></div>
+<div class="intro"><h1>Bienvenido, <?=h($user['name'])?></h1><p>Versión 0.9.6-dev · Entorno de desarrollo</p></div>
 <?php require __DIR__.'/../src/views/dashboard.php'; ?>
 <?php if($notifications) require __DIR__.'/../src/views/notifications.php'; ?>
 <section class="panel" id="empresa"><h2>Empresa activa</h2><form method="post" class="inline"><?=csrf_field()?><input type="hidden" name="action" value="select_company"><label>Empresa<select name="company" required><option value="">Seleccionar</option><?php foreach($companies as $c): ?><option value="<?=h($c['id'])?>" <?=($tenant && (int)$tenant['id']===(int)$c['id'])?'selected':''?>><?=h($c['name'])?></option><?php endforeach;?></select></label><button>Acceder</button></form><?php if($tenant): ?><p>Rol: <?=h($role)?> · Zona: <?=h($tenant['timezone'])?></p><?php endif;?></section>
