@@ -1,0 +1,16 @@
+/.env
+/.env.*
+!/.env.example
+/vendor/
+/node_modules/
+/var/
+/storage/
+/backups/
+*.log
+*.sqlite
+*.sqlite3
+*.sql.gz
+/coverage/
+.idea/
+.vscode/
+.DS_Store
