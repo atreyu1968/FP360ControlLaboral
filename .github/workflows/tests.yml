@@ -16,3 +16,6 @@ jobs:
 
       - name: Correction logic
         run: php tests/corrections_test.php
+
+      - name: Terminal logic
+        run: php tests/terminal_test.php
