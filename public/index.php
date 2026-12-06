@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__.'/../src/bootstrap.php';
+require __DIR__.'/../src/clock.php';
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
@@ -38,6 +39,10 @@ try {
                 $selected=current_membership($uid,(int)($_POST['company']??0));
                 if (!$selected) throw new DomainException('Empresa no autorizada.');
                 $_SESSION['company']=(int)$selected['id'];
+                redirect_home();
+            }
+            if ($action==='clock' && $tenant && $role==='employee') {
+                clock_record((int)$tenant['id'],$uid,(string)($_POST['kind']??''),(string)($_POST['request_id']??''));
                 redirect_home();
             }
             if ($action==='create_company' && $user['platform_admin']) {
@@ -100,7 +105,7 @@ try {
 }
 ?>
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FP360 Control Laboral</title><link rel="stylesheet" href="/assets/style.css"></head>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FP360 Control Laboral</title><link rel="stylesheet" href="/assets/style.css"><link rel="stylesheet" href="/assets/clock.css"></head>
 <body><header><div class="brand"><span class="logo">FP</span><div><strong>FP360 Control Laboral</strong><small>Registro horario y gestión laboral</small></div></div>
 <?php if($user): ?><form method="post"><?=csrf_field()?><input type="hidden" name="action" value="logout"><button class="secondary">Cerrar sesión</button></form><?php endif; ?></header>
 <main>
@@ -108,7 +113,7 @@ try {
 <?php if(!$user): ?>
 <section class="panel login"><h1>Acceso a la plataforma</h1><p>Introduzca sus credenciales corporativas.</p><form method="post"><?=csrf_field()?><input type="hidden" name="action" value="login"><label>Correo electrónico<input type="email" name="email" required autocomplete="username"></label><label>Contraseña<input type="password" name="password" required autocomplete="current-password"></label><button>Iniciar sesión</button></form></section>
 <?php else: ?>
-<div class="intro"><h1>Bienvenido, <?=h($user['name'])?></h1><p>Versión 0.1.0-dev · Entorno de desarrollo</p></div>
+<div class="intro"><h1>Bienvenido, <?=h($user['name'])?></h1><p>Versión 0.2.0-dev · Entorno de desarrollo</p></div>
 <section class="panel"><h2>Empresa activa</h2><form method="post" class="inline"><?=csrf_field()?><input type="hidden" name="action" value="select_company"><label>Empresa<select name="company" required><option value="">Seleccionar</option><?php foreach($companies as $c): ?><option value="<?=h($c['id'])?>" <?=($tenant && (int)$tenant['id']===(int)$c['id'])?'selected':''?>><?=h($c['name'])?></option><?php endforeach;?></select></label><button>Acceder</button></form><?php if($tenant): ?><p>Rol: <?=h($role)?> · Zona: <?=h($tenant['timezone'])?></p><?php endif;?></section>
 <?php if($user['platform_admin']): ?>
 <section class="panel"><h2>Nueva empresa</h2><form method="post" class="inline"><?=csrf_field()?><input type="hidden" name="action" value="create_company"><label>Denominación<input name="name" required maxlength="180"></label><label>Zona horaria<select name="timezone"><option>Atlantic/Canary</option><option>Europe/Madrid</option><option>UTC</option></select></label><button>Crear empresa</button></form></section>
@@ -122,6 +127,7 @@ try {
 <?php if($tenant && (can_manage_people($role)||$role==='auditor')): ?>
 <section class="panel"><h2>Plantilla · <?=count($people)?> empleados</h2><div class="scroll"><table><thead><tr><th>Código</th><th>Nombre</th><th>Correo</th><th>Departamento</th><th>Centro</th></tr></thead><tbody><?php foreach($people as $p): ?><tr><td><?=h($p['employee_code'])?></td><td><?=h($p['name'])?></td><td><?=h($p['email'])?></td><td><?=h($p['department'])?></td><td><?=h($p['workplace'])?></td></tr><?php endforeach;?></tbody></table></div></section>
 <?php endif; ?>
-<?php if($tenant && $role==='employee'): ?><section class="panel"><h2>Mi área personal</h2><p>El registro de jornada se incorporará en la versión 0.2.</p></section><?php endif; ?>
+<?php if($tenant && can_manage_people($role)) require __DIR__.'/../src/views/attendance.php'; ?>
+<?php if($tenant && $role==='employee') require __DIR__.'/../src/views/employee-clock.php'; ?>
 <?php endif; ?>
 </main><footer>FP360 Control Laboral · Prototipo de desarrollo. No utilizar datos reales.</footer></body></html>
