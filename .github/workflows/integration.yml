@@ -14,7 +14,7 @@ jobs:
       - name: Install MariaDB and PHP driver
         run: |
           sudo apt-get update
-          sudo apt-get install -y mariadb-server php8.3-mysql php8.3-mbstring php8.3-zip qrencode
+          sudo apt-get install -y mariadb-server php8.3-mysql php8.3-mbstring php8.3-zip php8.3-gd qrencode
           sudo systemctl start mariadb
       - name: Apply migrations and create restricted application account
         run: |
@@ -26,4 +26,4 @@ jobs:
           FP360_DSN: 'mysql:host=localhost;dbname=fp360_ci;charset=utf8mb4'
           FP360_DB_USER: fp360_ci
           FP360_DB_PASSWORD: disposable-ci-password
-        run: php tests/mariadb_integration.php
+        run: php8.3 tests/mariadb_integration.php
