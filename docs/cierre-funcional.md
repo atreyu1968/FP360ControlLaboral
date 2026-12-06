@@ -20,18 +20,7 @@ Seleccione empresa, abra Fichaje, registre entrada, pausas, reanudación y salid
 La empresa cliente autoriza la cuenta desde Organización > Delegaciones de asesoría. Una cuenta puede recibir varias delegaciones, pero solo consulta y exporta los registros de la empresa activa. La revocación en una empresa no afecta a las otras. No permite modificar fichajes ni consultar expedientes documentales o fotografías.
 
 ## Correo opcional
-En documentos y circulares, marcar expresamente el aviso por correo. Se encola un mensaje genérico, sin adjuntos, asunto original, credenciales ni datos laborales. En una circular se usa la plantilla activa en ese momento; en el envío se comprueba que la afiliación siga activa. No existe reenvío automático de estados inciertos. Los correos se envían individualmente, no mediante listas CC.
-El operador debe configurar un transporte local compatible con PHP mail() (por ejemplo un relay autenticado configurado fuera de la aplicación) y un remitente verificado. No se incluye ni activa un servidor SMTP automáticamente.
-
-Ejecutar desde una consola root solo tras configurar el transporte y verificarlo con cuentas de prueba:
-
-    set -a
-    source /etc/fp360-control-laboral/env
-    set +a
-    export FP360_MAIL_FROM='remitente-verificado@example.invalid'
-    flock -n /run/lock/fp360-mail.lock php8.3 /opt/fp360-control-laboral/scripts/send-notifications.php
-
-Sustituya el remitente de ejemplo. Puede programar el comando en el servidor una vez probado; revise los estados de cola. Aceptado significa que el transporte aceptó el mensaje, no que el destinatario lo haya recibido. Un fallo o interrupción incierta requiere revisión del operador antes de cualquier reenvío. No se han enviado correos reales en CI.
+El envío se gestiona mediante Resend desde Organización > Correo · Resend, exclusivamente por el administrador de plataforma. Consulte [configuración y prueba de correo](resend.md). No se incluyen adjuntos ni contenido laboral en los avisos. Requiere dominio verificado, clave de envío y prueba real desde el panel.
 
 ## Aceptación y firma
 La aceptación interna conserva el texto, su versión, la identidad de cuenta, fecha UTC y SHA-256 del documento. Exige contraseña y manifestación expresa. No modifica el PDF original. No constituye por sí misma firma avanzada o cualificada ni certifica la eficacia contractual; para esos requisitos se necesita un servicio de firma adecuado y revisión jurídica.
