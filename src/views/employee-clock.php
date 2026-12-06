@@ -1,11 +1,12 @@
 <?php
+$ownPhoto=(bool)query('SELECT 1 FROM employee_photos WHERE company_id=? AND user_id=?',[$tenant['id'],$user['id']])->fetchColumn();
 $clock=effective_today((int)$tenant['id'],(int)$user['id'],$tenant['timezone']);
 $labels=['entry'=>'Entrada','pause'=>'Inicio de descanso','resume'=>'Reanudación','exit'=>'Salida'];
 $states=['out'=>'Fuera de jornada','working'=>'Jornada activa','paused'=>'En descanso'];
 $actions=match($clock['state']){'out'=>['entry'],'working'=>['pause','exit'],'paused'=>['resume','exit']};
 ?>
 <section class="panel clock-panel" id="fichaje">
-<div class="clock-heading"><div><h2>Mi registro de jornada</h2><p><?=h($tenant['name'])?> · <?=h((new DateTimeImmutable('now',new DateTimeZone($tenant['timezone'])))->format('d/m/Y'))?></p></div><span class="clock-status <?=h($clock['state'])?>"><?=h($states[$clock['state']])?></span></div>
+<div class="clock-heading"><div class="employee-cell"><?=photo_avatar((int)$tenant['id'],(int)$user['id'],$user['name'],$ownPhoto)?><div><h2>Mi registro de jornada</h2><p><?=h($tenant['name'])?> · <?=h((new DateTimeImmutable('now',new DateTimeZone($tenant['timezone'])))->format('d/m/Y'))?></p></div></div><span class="clock-status <?=h($clock['state'])?>"><?=h($states[$clock['state']])?></span></div>
 <div class="clock-time" id="local-clock" data-timezone="<?=h($tenant['timezone'])?>"><?=h((new DateTimeImmutable('now',new DateTimeZone($tenant['timezone'])))->format('H:i:s'))?></div>
 <div class="clock-metrics"><div><small>Trabajo efectivo hoy</small><strong><?=h(clock_duration($clock['work']))?></strong></div><div><small>Descansos hoy</small><strong><?=h(clock_duration($clock['pause']))?></strong></div></div>
 <?php
