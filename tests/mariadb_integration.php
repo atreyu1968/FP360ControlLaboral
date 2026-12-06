@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 // Only against a disposable, empty database explicitly named fp360_ci.
-foreach(['bootstrap','clock','corrections','terminal','schedules','leave','time_bank','reports','portal','projects','integration','employee_profile'] as $m)require __DIR__.'/../src/'.$m.'.php';
+foreach(['bootstrap','clock','corrections','terminal','schedules','leave','time_bank','reports','portal','projects','integration','employee_profile','analytics'] as $m)require __DIR__.'/../src/'.$m.'.php';
 if(getenv('FP360_CI')!=='1'||db()->query('SELECT DATABASE()')->fetchColumn()!=='fp360_ci')throw new RuntimeException('Disposable CI database required');
 function check(bool $ok,string $label):void{if(!$ok)throw new RuntimeException($label);echo "OK: $label\n";}
 function reject(callable $fn,string $label):void{try{$fn();}catch(DomainException $e){echo "OK: $label\n";return;}throw new RuntimeException($label);}
@@ -47,4 +47,11 @@ check(count(profile_notifications($c1,$admin,'company_admin'))===4,'manager noti
 check(count(profile_notifications($c1,$u1,'employee'))===4,'employee notification groups');
 check(profile_initials('Ángela Pérez')==='ÁP','Unicode initials');
 check(profile_tab('invalid')==='general','invalid tab fallback');
+$statMonth=(new DateTimeImmutable('now',new DateTimeZone('Atlantic/Canary')))->format('Y-m');
+$stats=analytics_build($c1,$admin,$statMonth);
+check($stats['staff']===1,'analytics active company');
+check(array_sum($stats['presence'])===1,'analytics presence partition');
+check(analytics_build($c1,$admin,$statMonth,0,'Not assigned')['staff']===0,'analytics department filter');
+reject(fn()=>analytics_build($c1,$u1,$statMonth),'employee analytics denied');
+reject(fn()=>analytics_build($c2,$admin,$statMonth),'foreign analytics denied');
 echo "MariaDB integration checks completed\n";
