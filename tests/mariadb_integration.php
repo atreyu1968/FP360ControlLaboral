@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 // Only against a disposable, empty database explicitly named fp360_ci.
-foreach(['bootstrap','clock','corrections','terminal','schedules','leave','time_bank','reports','portal','projects','integration','employee_profile','analytics','planning','staff_admin','photos','location'] as $m)require __DIR__.'/../src/'.$m.'.php';
+foreach(['bootstrap','clock','corrections','terminal','schedules','leave','time_bank','reports','portal','projects','integration','employee_profile','analytics','planning','staff_admin','photos','location','staff_xlsx','report_xlsx'] as $m)require __DIR__.'/../src/'.$m.'.php';
 if(getenv('FP360_CI')!=='1'||db()->query('SELECT DATABASE()')->fetchColumn()!=='fp360_ci')throw new RuntimeException('Disposable CI database required');
 function check(bool $ok,string $label):void{if(!$ok)throw new RuntimeException($label);echo "OK: $label\n";}
 function reject(callable $fn,string $label):void{try{$fn();}catch(DomainException $e){echo "OK: $label\n";return;}throw new RuntimeException($label);}
@@ -117,4 +117,17 @@ clock_record($c1,$u1,'exit',bin2hex(random_bytes(16)),'',['remote'=>'1']);
 geo_policy($c1,$admin,['workplace'=>$wid]);
 geo_remote_policy($c1,$admin,$u1,false);
 reject(fn()=>clock_record($c1,$u1,'entry',bin2hex(random_bytes(16)),'',['remote'=>'1']),'unauthorised remote denied');
+$tmp=tempnam(sys_get_temp_dir(),'xlsx-ci-');
+try{
+    file_put_contents($tmp,report_xlsx(['Empleados'=>[['nombre','correo','codigo','departamento','centro_id'],['Excel Demo','excel@example.invalid','0003','Administración',0]]]));
+    $excelCsv=staff_xlsx_csv($tmp);
+    check(staff_csv($excelCsv)[0]['code']==='0003','XLSX preserves text code');
+    check(count(staff_import($c1,$admin,$excelCsv))===1,'XLSX import persisted');
+    file_put_contents($tmp,report_xlsx(['A'=>[['nombre']],'B'=>[['correo']]]));
+    reject(fn()=>staff_xlsx_csv($tmp),'multiple worksheets rejected');
+    file_put_contents($tmp,report_xlsx(['Empleados'=>[['nombre','correo','codigo','departamento','centro_id'],['Demo','formula@example.invalid','ABC','',0]]]));
+    $z=new ZipArchive();$z->open($tmp);$xml=$z->getFromName('xl/worksheets/sheet1.xml');
+    $z->addFromString('xl/worksheets/sheet1.xml',str_replace('<c r="A2" t="inlineStr"><is><t xml:space="preserve">Demo</t></is></c>','<c r="A2"><f>1+1</f><v>2</v></c>',$xml));$z->close();
+    reject(fn()=>staff_xlsx_csv($tmp),'formula rejected');
+}finally{unlink($tmp);}
 echo "MariaDB integration checks completed\n";
