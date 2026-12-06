@@ -2,7 +2,7 @@
 
 Sistema multiempresa de registro horario y gestión laboral, autohospedado, con una modalidad didáctica para Formación Profesional.
 
-**Estado:** versión 0.9.7-dev. Código inicial de autenticación, multiempresa, fichajes, rectificaciones, terminal QR, planificación semanal y gestión de vacaciones y permisos. Incluye instalador para Ubuntu 24.04 LTS y pruebas iniciales de integración MariaDB. No es todavía un producto validado para producción.
+**Estado:** versión 0.9.7.1-dev. Código inicial de autenticación, multiempresa, fichajes, rectificaciones, terminal QR, planificación semanal y gestión de vacaciones y permisos. Incluye instalador para Ubuntu 24.04 LTS y pruebas iniciales de integración MariaDB. No es todavía un producto validado para producción.
 
 ## Objetivos
 - Registro de entrada, salida, pausas e incidencias mediante navegador, PWA y terminal QR.
@@ -60,7 +60,7 @@ Migración 012_employee_photos.sql. RRHH y administración pueden añadir, susti
 
 - Migraciones 013–017: geolocalización opcional durante el fichaje y teletrabajo declarado, logotipo, cola de correo, asesoría y aceptación documental. No se almacenan coordenadas personales; el resultado de ubicación no es prueba de presencia física. Una incidencia no elimina el registro.
 - Excel: máximo 100 filas, 2 MB comprimidos, una hoja, cinco columnas de la plantilla. Códigos con ceros iniciales deben ser texto. Se rechazan fórmulas, macros y estructuras no admitidas.
-- Avisos por correo: selección expresa en entrega documental o publicación de circular. Cola sin adjuntos, contenido genérico y acceso al portal. El operador configura un transporte local compatible con PHP mail() y ejecuta el trabajador CLI; no se envía correo sin selección expresa. Consultar docs/cierre-funcional.md.
+- Avisos por correo: selección expresa en entrega documental o publicación de circular. Cola sin adjuntos, contenido genérico y acceso al portal. El administrador de plataforma configura Resend desde Organización > Correo · Resend. El instalador y actualizador incorporan el temporizador de envío; no se envía correo sin selección expresa y activación global. Consultar [guía Resend](docs/resend.md).
 - Asesoría: delegaciones independientes por empresa, revocables; exclusivamente consulta y exportación de jornada. No se conceden permisos RRHH ni acceso a documentos privados.
 - Aceptación documental: confirmación expresa y reautenticación mediante contraseña, huella SHA-256, declaración y evidencia imprimible. No equivale por sí sola a firma avanzada o cualificada ni certifica la validez jurídica del contrato.
 - Estado: desarrollo estabilizado, sujeto a pruebas de instalación, seguridad, concurrencia, funcionamiento móvil y revisión jurídica antes de producción. El correo necesita configuración y comprobación con el transporte real.
