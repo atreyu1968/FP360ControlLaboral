@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 // Only against a disposable, empty database explicitly named fp360_ci.
-foreach(['bootstrap','clock','corrections','terminal','schedules','leave','time_bank','reports','portal','projects','integration','employee_profile','analytics','planning','staff_admin'] as $m)require __DIR__.'/../src/'.$m.'.php';
+foreach(['bootstrap','clock','corrections','terminal','schedules','leave','time_bank','reports','portal','projects','integration','employee_profile','analytics','planning','staff_admin','photos'] as $m)require __DIR__.'/../src/'.$m.'.php';
 if(getenv('FP360_CI')!=='1'||db()->query('SELECT DATABASE()')->fetchColumn()!=='fp360_ci')throw new RuntimeException('Disposable CI database required');
 function check(bool $ok,string $label):void{if(!$ok)throw new RuntimeException($label);echo "OK: $label\n";}
 function reject(callable $fn,string $label):void{try{$fn();}catch(DomainException $e){echo "OK: $label\n";return;}throw new RuntimeException($label);}
@@ -90,4 +90,16 @@ reject(fn()=>staff_import($c1,$u1,$csv),'employee import denied');
 brand_save($c1,$admin,['display_name'=>'Demo A','initials'=>'DA','palette'=>'teal']);
 check(brand_get($c1)['palette']==='teal'&&brand_get($c2)['palette']==='blue','brand tenant isolation');
 reject(fn()=>brand_save($c1,$admin,['display_name'=>'Demo','initials'=>'DA','palette'=>'invalid']),'brand invalid palette');
+$image=imagecreatetruecolor(800,400);imagefill($image,0,0,imagecolorallocate($image,30,110,160));ob_start();imagepng($image);$raw=ob_get_clean();imagedestroy($image);
+$normalized=photo_normalize($raw);$dims=getimagesizefromstring($normalized);
+check($dims[0]===512&&$dims[1]===256&&$dims[2]===IMAGETYPE_JPEG,'photo normalized JPEG');
+reject(fn()=>photo_normalize('<svg xmlns="http://www.w3.org/2000/svg"></svg>'),'SVG rejected');
+photo_save($c1,$admin,$u1,$raw);
+check(photo_read($c1,$u1,$u1)===$normalized,'own photo readable');
+check(photo_read($c1,$admin,$u1)===$normalized,'manager photo readable');
+reject(fn()=>photo_read($c1,$imp,$u1),'other employee photo denied');
+reject(fn()=>photo_read($c1,$admin,$u2),'foreign tenant photo denied');
+reject(fn()=>photo_save($c1,$u1,$u1,$raw),'employee upload denied');
+photo_remove($c1,$admin,$u1);
+check(photo_read($c1,$u1,$u1)===null,'photo removed');
 echo "MariaDB integration checks completed\n";
