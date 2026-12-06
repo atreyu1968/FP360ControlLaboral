@@ -31,6 +31,7 @@ git clone --branch main --single-branch https://github.com/atreyu1968/FP360Contr
 chmod 755 "$APP"
 source "$APP/scripts/common.sh"
 lock_deploy
+code_permissions
 check_code
 install -d -m 700 "$CONF"
 install -d -m 755 "$DATA"
@@ -88,7 +89,7 @@ a2enconf fp360-secrets
 a2ensite fp360
 apache2ctl configtest
 systemctl enable --now apache2
-curl -fsS -H "Host: $domain" http://127.0.0.1/ | grep -q 'Acceso a la plataforma'
+curl -fsS -H "Host: $domain" http://127.0.0.1/ | grep -F 'Acceso a la plataforma' >/dev/null
 echo "Instalación inicial completada: https://$domain"
 echo "Configure el túnel HTTPS existente hacia la IP del contenedor:80; restrinja el acceso directo al puerto 80."
 echo "Prototipo de desarrollo: no introduzca datos laborales reales."
