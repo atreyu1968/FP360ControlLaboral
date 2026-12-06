@@ -1,0 +1,7 @@
+# Informes de jornada y acceso de consulta — 0.6.0-dev
+
+Aplicar 008_reports.sql tras las migraciones anteriores e instalar la extensión php-zip. El empleado consulta sus datos; RRHH y administración consultan su empresa; el auditor necesita una autorización individual vigente, limitada a fechas y empresa. El administrador puede crear una cuenta nueva con vigencia de 1 a 168 horas y revocarla. La caducidad se comprueba al generar cada informe. No se otorga acceso a otras empresas ni a acciones de edición. Las generaciones quedan auditadas.
+
+Los informes abarcan hasta 31 días y hasta 100 empleados; para empresas mayores, seleccionar empleados individualmente. Se muestran horas efectivas y pausas por día civil local, estado al cierre, fichajes originales y efectivos y rectificaciones aprobadas. Los datos se calculan al generar, no son un cierre firmado; las jornadas abiertas deben revisarse. El CSV usa UTF-8 y separador punto y coma con protección frente a fórmulas. El XLSX contiene tres hojas con datos en texto. El PDF se obtiene mediante impresión del navegador, no mediante un generador PDF servidor.
+
+Pendientes: pruebas reales MariaDB y del control de permisos, estadísticas de absentismo, informes específicos de horas extraordinarias, cierre mensual y firma, política de conservación y borrado, revisión jurídica y auditoría de seguridad. Las cuentas de inspección son un mecanismo opcional de acceso autorizado, no una integración oficial con la Administración. No utilizar datos reales hasta validar la aplicación.
