@@ -10,6 +10,7 @@ require __DIR__.'/../src/time_bank.php';
 require __DIR__.'/../src/reports.php';
 require __DIR__.'/../src/employee_profile.php';
 require __DIR__.'/../src/portal.php';
+require __DIR__.'/../src/acceptance.php';
 require __DIR__.'/../src/notification_mail.php';
 require __DIR__.'/../src/projects.php';
 require __DIR__.'/../src/integration.php';
@@ -125,14 +126,15 @@ try {
                 else report_revoke((int)$tenant['id'],$uid,(int)($_POST['target']??0));
                 header('Location: /#inspeccion',true,303);exit;
             }
-            if ($tenant && in_array($action,['portal_upload','portal_receipt','portal_message','portal_read'],true)) {
+            if ($tenant && in_array($action,['portal_upload','portal_receipt','portal_message','portal_read','portal_accept'],true)) {
                 $cid=(int)$tenant['id'];
                 if($action==='portal_upload' && can_manage_people($role))portal_upload($cid,$uid,$_POST,$_FILES['document']??[]);
                 elseif($action==='portal_receipt' && $role==='employee' && ($_POST['confirm']??'')==='1')portal_receipt($cid,$uid,(int)($_POST['id']??0));
+                elseif($action==='portal_accept' && $role==='employee' && ($_POST['confirm']??'')==='1')portal_accept($cid,$uid,(int)($_POST['id']??0),(string)($_POST['password']??''));
                 elseif($action==='portal_message' && can_manage_people($role))portal_message($cid,$uid,$_POST);
                 elseif($action==='portal_read' && $role==='employee')portal_read($cid,$uid,(int)($_POST['id']??0));
                 else throw new DomainException('Operación no autorizada.');
-                header('Location: /#'.(in_array($action,['portal_upload','portal_receipt'],true)?'documentos':'comunicaciones'),true,303);exit;
+                header('Location: /#'.(in_array($action,['portal_upload','portal_receipt','portal_accept'],true)?'documentos':'comunicaciones'),true,303);exit;
             }
             if ($tenant && in_array($action,['project_client','project_create','project_assign','project_submit','project_decide','integration_issue','integration_revoke'],true)) {
                 $cid=(int)$tenant['id'];
