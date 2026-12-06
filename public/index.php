@@ -4,6 +4,7 @@ require __DIR__.'/../src/bootstrap.php';
 require __DIR__.'/../src/clock.php';
 require __DIR__.'/../src/corrections.php';
 require __DIR__.'/../src/terminal.php';
+require __DIR__.'/../src/schedules.php';
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
@@ -76,6 +77,14 @@ try {
                 audit($cid,$uid,'terminal.policy',['workplace'=>$wid,'required'=>$required]);
                 db()->commit();redirect_home();
             }
+            if ($action==='shift_create' && $tenant && can_manage_people($role)) {
+                shift_create((int)$tenant['id'],$uid,$_POST);
+                header('Location: /#horarios',true,303);exit;
+            }
+            if ($action==='shift_assign' && $tenant && can_manage_people($role)) {
+                shift_assign((int)$tenant['id'],$uid,$_POST);
+                header('Location: /?week='.rawurlencode((string)$_POST['from']).'#cuadrante',true,303);exit;
+            }
             if ($action==='create_company' && $user['platform_admin']) {
                 $name=checked_text($_POST['name']??'',180);
                 $tz=checked_text($_POST['timezone']??'',64);
@@ -136,15 +145,15 @@ try {
 }
 ?>
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FP360 Control Laboral</title><link rel="stylesheet" href="/assets/style.css"><link rel="stylesheet" href="/assets/clock.css"><link rel="stylesheet" href="/assets/corrections.css"><link rel="stylesheet" href="/assets/shell.css"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/assets/icon-192.svg"><link rel="apple-touch-icon" href="/assets/icon-192.svg"><meta name="theme-color" content="#142b49"></head>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FP360 Control Laboral</title><link rel="stylesheet" href="/assets/style.css"><link rel="stylesheet" href="/assets/clock.css"><link rel="stylesheet" href="/assets/corrections.css"><link rel="stylesheet" href="/assets/shell.css"><link rel="stylesheet" href="/assets/schedules.css"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/assets/icon-192.svg"><link rel="apple-touch-icon" href="/assets/icon-192.svg"><meta name="theme-color" content="#142b49"></head>
 <body><header><div class="brand"><img width="40" height="40" src="/assets/icon-192.svg" alt=""><div><strong>FP360 Control Laboral</strong><small>Registro horario y gestión laboral</small></div></div>
 <?php if($user): ?><form method="post"><?=csrf_field()?><input type="hidden" name="action" value="logout"><button class="secondary">Cerrar sesión</button></form><?php endif; ?></header>
-<nav class="shell-nav" aria-label="Navegación principal"><?php if($user):?><a href="#empresa">Empresa</a><?php if($tenant && can_manage_people($role)):?><a href="#plantilla">Plantilla</a><a href="#presencia">Presencia</a><a href="#terminales">Terminales QR</a><?php elseif($role==='employee'):?><a href="#fichaje">Fichaje</a><a href="#incidencias">Incidencias</a><?php endif;?><?php endif;?><button type="button" id="install-app" hidden>Instalar aplicación</button></nav><main>
+<div class="<?=$user?'shell-layout':'guest-layout'?>"><nav class="shell-nav" aria-label="Navegación principal"><?php if($user):?><details open><summary>Organización</summary><a href="#empresa">Empresa</a><?php if($tenant && can_manage_people($role)):?><a href="#plantilla">Plantilla</a><?php endif;?></details><?php if($tenant && can_manage_people($role)):?><details><summary>Registro horario</summary><a href="#presencia">Presencia</a><a href="#terminales">Terminales QR</a><a href="#incidencias-list">Incidencias</a></details><details><summary>Planificación</summary><a href="#cuadrante">Cuadrante semanal</a><a href="#horarios">Plantillas de horarios</a><a href="#asignaciones">Asignar turnos</a></details><?php elseif($role==='employee'):?><details><summary>Mi jornada</summary><a href="#fichaje">Fichaje</a><a href="#incidencias">Incidencias</a><a href="#cuadrante">Mi horario</a></details><?php endif;?><?php endif;?><button type="button" id="install-app" hidden>Instalar aplicación</button></nav><main>
 <?php if($error): ?><p role="alert" class="error"><?=h($error)?></p><?php endif; ?>
 <?php if(!$user): ?>
 <section class="panel login"><h1>Acceso a la plataforma</h1><p>Introduzca sus credenciales corporativas.</p><form method="post"><?=csrf_field()?><input type="hidden" name="action" value="login"><label>Correo electrónico<input type="email" name="email" required autocomplete="username"></label><label>Contraseña<input type="password" name="password" required autocomplete="current-password"></label><button>Iniciar sesión</button></form></section>
 <?php else: ?>
-<div class="intro"><h1>Bienvenido, <?=h($user['name'])?></h1><p>Versión 0.3.0-dev · Entorno de desarrollo</p></div>
+<div class="intro"><h1>Bienvenido, <?=h($user['name'])?></h1><p>Versión 0.4.0-dev · Entorno de desarrollo</p></div>
 <section class="panel" id="empresa"><h2>Empresa activa</h2><form method="post" class="inline"><?=csrf_field()?><input type="hidden" name="action" value="select_company"><label>Empresa<select name="company" required><option value="">Seleccionar</option><?php foreach($companies as $c): ?><option value="<?=h($c['id'])?>" <?=($tenant && (int)$tenant['id']===(int)$c['id'])?'selected':''?>><?=h($c['name'])?></option><?php endforeach;?></select></label><button>Acceder</button></form><?php if($tenant): ?><p>Rol: <?=h($role)?> · Zona: <?=h($tenant['timezone'])?></p><?php endif;?></section>
 <?php if($user['platform_admin']): ?>
 <section class="panel"><h2>Nueva empresa</h2><form method="post" class="inline"><?=csrf_field()?><input type="hidden" name="action" value="create_company"><label>Denominación<input name="name" required maxlength="180"></label><label>Zona horaria<select name="timezone"><option>Atlantic/Canary</option><option>Europe/Madrid</option><option>UTC</option></select></label><button>Crear empresa</button></form></section>
@@ -160,6 +169,6 @@ try {
 <?php endif; ?>
 <?php if($tenant && can_manage_people($role)) { require __DIR__.'/../src/views/attendance.php'; require __DIR__.'/../src/views/terminals.php'; } ?>
 <?php if($tenant && $role==='employee') require __DIR__.'/../src/views/employee-clock.php'; ?>
-<?php if($tenant && ($role==='employee'||can_manage_people($role))) require __DIR__.'/../src/views/corrections.php'; ?>
+<?php if($tenant && ($role==='employee'||can_manage_people($role))) { require __DIR__.'/../src/views/schedules.php'; require __DIR__.'/../src/views/corrections.php'; } ?>
 <?php endif; ?>
-</main><footer>FP360 Control Laboral · Prototipo de desarrollo. No utilizar datos reales.</footer><script src="/assets/pwa.js" defer></script></body></html>
+</main></div><footer>FP360 Control Laboral · Prototipo de desarrollo. No utilizar datos reales.</footer><script src="/assets/pwa.js" defer></script><script src="/assets/schedules.js" defer></script></body></html>
