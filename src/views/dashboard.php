@@ -18,5 +18,5 @@ $pendingProject=(int)query("SELECT COUNT(*) FROM project_time WHERE company_id=?
 <?php endforeach;?></div>
 <h3>Accesos rápidos</h3><div class="dash-links"><a href="/analytics.php">Panel de dirección</a><a href="#presencia">Control de presencia</a><a href="#cuadrante">Cuadrante semanal</a><a href="#informes">Registro de jornada</a><a href="#documentos">Gestión documental</a></div>
 <?php elseif($dashRole==='employee'):?><div class="dash-links"><a href="#fichaje">Fichar jornada</a><a href="#cuadrante">Mi horario</a><a href="#vacaciones">Vacaciones y permisos</a><a href="#documentos">Mis documentos</a></div>
-<?php elseif($dashRole==='auditor'):?><div class="dash-links"><a href="#informes">Consulta de registros</a></div><?php else:?><div class="dash-links"><a href="#empresa">Seleccionar empresa</a><?php if($user['platform_admin']):?><a href="#nueva-empresa">Crear empresa</a><a href="#sistema">Estado del sistema</a><?php endif;?></div><?php endif;?>
+<?php elseif(in_array($dashRole,['auditor','advisor'],true)):?><div class="dash-links"><a href="#informes">Consulta de registros</a></div><?php else:?><div class="dash-links"><a href="#empresa">Seleccionar empresa</a><?php if($user['platform_admin']):?><a href="#nueva-empresa">Crear empresa</a><a href="#sistema">Estado del sistema</a><?php endif;?></div><?php endif;?>
 </section>
