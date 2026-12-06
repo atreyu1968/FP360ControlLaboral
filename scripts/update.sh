@@ -12,9 +12,10 @@ systemctl stop apache2
 trap 'echo "Actualización fallida. Apache permanece detenido. Revise la copia y el procedimiento de recuperación." >&2; systemctl stop apache2 || true' ERR
 backup_stopped
 git -C "$APP" merge --ff-only "$new"
+code_permissions
 check_code
 migrate
 apache2ctl configtest
 systemctl start apache2
-curl -fsS http://127.0.0.1/ | grep -q 'Acceso a la plataforma'
+curl -fsS http://127.0.0.1/ | grep -F 'Acceso a la plataforma' >/dev/null
 echo "Actualizado: $new"
