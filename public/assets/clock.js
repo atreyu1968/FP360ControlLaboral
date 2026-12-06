@@ -1,0 +1,1 @@
+'use strict';const el=document.getElementById('local-clock');if(el){const fmt=new Intl.DateTimeFormat('es-ES',{timeZone:el.dataset.timezone,hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});const tick=()=>el.textContent=fmt.format(new Date());tick();setInterval(tick,1000);}
