@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 // Only against a disposable, empty database explicitly named fp360_ci.
-foreach(['bootstrap','clock','corrections','terminal','schedules','leave','time_bank','reports','portal','projects','integration'] as $m)require __DIR__.'/../src/'.$m.'.php';
+foreach(['bootstrap','clock','corrections','terminal','schedules','leave','time_bank','reports','portal','projects','integration','employee_profile'] as $m)require __DIR__.'/../src/'.$m.'.php';
 if(getenv('FP360_CI')!=='1'||db()->query('SELECT DATABASE()')->fetchColumn()!=='fp360_ci')throw new RuntimeException('Disposable CI database required');
 function check(bool $ok,string $label):void{if(!$ok)throw new RuntimeException($label);echo "OK: $label\n";}
 function reject(callable $fn,string $label):void{try{$fn();}catch(DomainException $e){echo "OK: $label\n";return;}throw new RuntimeException($label);}
@@ -39,4 +39,12 @@ check((int)query('SELECT COUNT(*) FROM portal_message_reads')->fetchColumn()===1
 $today=(new DateTimeImmutable('today',new DateTimeZone('Atlantic/Canary')))->format('Y-m-d');
 $report=report_build($c1,$u1,$today,$today);check(count($report['people'])===1,'employee report');
 reject(fn()=>report_build($c1,$u1,$today,$today,$u2),'foreign report denied');
+check(profile_load($c1,$admin,$u1)['employee_code']==='E'.$u1,'manager profile access');
+check((int)profile_load($c1,$u1,$u1)['user_id']===$u1,'own profile access');
+reject(fn()=>profile_load($c1,$admin,$u2),'foreign tenant profile denied');
+reject(fn()=>profile_load($c1,$u1,$u2),'other employee profile denied');
+check(count(profile_notifications($c1,$admin,'company_admin'))===4,'manager notification groups');
+check(count(profile_notifications($c1,$u1,'employee'))===4,'employee notification groups');
+check(profile_initials('Ángela Pérez')==='ÁP','Unicode initials');
+check(profile_tab('invalid')==='general','invalid tab fallback');
 echo "MariaDB integration checks completed\n";
