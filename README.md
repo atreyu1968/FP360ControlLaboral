@@ -1,66 +1,249 @@
-# FP360 Control Laboral
+<p align="center">
+  <img src="public/assets/icon-192.svg" width="92" alt="FP360 Control Laboral">
+</p>
 
-Sistema multiempresa de registro horario y gestión laboral, autohospedado, con una modalidad didáctica para Formación Profesional.
+<h1 align="center">FP360 Control Laboral</h1>
 
-**Estado:** versión 0.9.7.1-dev. Código inicial de autenticación, multiempresa, fichajes, rectificaciones, terminal QR, planificación semanal y gestión de vacaciones y permisos. Incluye instalador para Ubuntu 24.04 LTS y pruebas iniciales de integración MariaDB. No es todavía un producto validado para producción.
+<p align="center"><strong>Registro horario · Gestión de personas · Planificación laboral</strong></p>
+<p align="center">Plataforma multiempresa autohospedada, accesible desde ordenador, tableta y teléfono móvil.</p>
 
-## Objetivos
-- Registro de entrada, salida, pausas e incidencias mediante navegador, PWA y terminal QR.
-- Gestión de empresas, centros, empleados, horarios, turnos, vacaciones, permisos y bolsa de horas.
-- Informes, exportación, auditoría, acceso restringido a inspección y API.
-- Gestión documental, comunicaciones y modalidad de asesoría multiempresa.
-- Modo de simulación docente separado de datos reales e integración opcional con FP Dual Conecta.
-- Instalación y actualización automatizadas en Ubuntu LTS sobre Proxmox, con HTTPS mediante proxy o Cloudflare Tunnel.
+<p align="center">
+  <img src="https://img.shields.io/badge/versión-0.9.7.1--dev-2177a5" alt="Versión 0.9.7.1-dev">
+  <img src="https://img.shields.io/badge/PHP-8.3-777BB4" alt="PHP 8.3">
+  <img src="https://img.shields.io/badge/MariaDB-base_de_datos-003545" alt="MariaDB">
+  <img src="https://img.shields.io/badge/Ubuntu-24.04_LTS-E95420" alt="Ubuntu 24.04 LTS">
+  <a href="https://github.com/atreyu1968/FP360ControlLaboral/actions/workflows/tests.yml"><img src="https://github.com/atreyu1968/FP360ControlLaboral/actions/workflows/tests.yml/badge.svg" alt="Pruebas PHP"></a>
+  <a href="https://github.com/atreyu1968/FP360ControlLaboral/actions/workflows/integration.yml"><img src="https://github.com/atreyu1968/FP360ControlLaboral/actions/workflows/integration.yml/badge.svg" alt="Integración MariaDB y navegador"></a>
+</p>
 
-## Arquitectura prevista
-PHP 8.3+, MariaDB, HTML/CSS/JavaScript, PWA, API REST. Aislamiento por empresa, control de roles, sesiones seguras, migraciones de esquema, copias de seguridad verificables y pruebas automatizadas.
+<p align="center">
+  <a href="#capturas-de-pantalla">Capturas</a> ·
+  <a href="#funcionalidades">Funcionalidades</a> ·
+  <a href="#instalación">Instalación</a> ·
+  <a href="#configuración-del-correo-con-resend">Resend</a> ·
+  <a href="#documentación">Documentación</a>
+</p>
+
+> **Estado del proyecto:** versión de desarrollo para un piloto con datos ficticios. Se han superado pruebas automatizadas de PHP, MariaDB y Chromium. Aún requiere validación de instalación, seguridad, concurrencia, dispositivos reales y adecuación normativa antes de tratar datos laborales reales. No se afirma certificación ni equivalencia con un producto comercial consolidado.
+
+## Capturas de pantalla
+
+Las imágenes siguientes son **capturas reales de la aplicación conectada a una base de datos MariaDB de pruebas**, realizadas por Chromium en GitHub Actions el 6 de diciembre de 2026. Los nombres, correos `example.invalid`, imágenes de prueba, recuentos y estados de envío son ficticios. No se han enviado correos reales. No son maquetas ni contienen datos de trabajadores reales.
+
+### 1. Panel principal y control de presencia
+
+![Panel principal de administración con indicadores, menú y presencia](docs/screenshots/admin.png)
+
+La empresa activa dispone de indicadores de plantilla, incidencias, ausencias e imputaciones pendientes, junto a los accesos rápidos y el estado de presencia. La cabecera utiliza la paleta corporativa seleccionada para la empresa ficticia.
+
+### 2. Ficha integral del trabajador
+
+![Ficha individual del empleado con pestañas, indicadores y fotografía de prueba](docs/screenshots/employee.png)
+
+Siete pestañas de consulta: resumen, jornada, horarios, ausencias, bolsa de horas, documentos y proyectos. Los responsables autorizados pueden editar datos profesionales y añadir, sustituir o retirar la fotografía. En la prueba automatizada se utiliza una imagen geométrica de color, no un retrato real.
+
+### 3. Fichaje desde el teléfono móvil
+
+<p align="center">
+  <img src="docs/screenshots/mobile.png" width="360" alt="Pantalla móvil de fichaje con reloj, estado y movimientos">
+</p>
+
+El trabajador puede registrar entradas, salidas, pausas y reanudaciones, consultar su jornada y acceder a su portal personal. Captura de una prueba de navegador con tamaño de ventana móvil; aún deben revisarse pequeños desbordamientos de la interfaz y realizarse pruebas en dispositivos físicos.
+
+### 4. Administración del correo mediante Resend
+
+![Panel de configuración Resend, clave oculta y estado de cola](docs/screenshots/resend.png)
+
+El administrador de plataforma configura el remitente, guarda la clave API cifrada, solicita una prueba a su propia cuenta y activa o desactiva el envío periódico. Los estados de cola de la captura son de prueba; no acreditan correos reales enviados ni entregados.
+
+**Evidencia:** [ejecución satisfactoria de integración y navegador](https://github.com/atreyu1968/FP360ControlLaboral/actions/runs/47680103151) · [publicación de las cuatro capturas en el repositorio](https://github.com/atreyu1968/FP360ControlLaboral/actions/runs/47680421796). Las imágenes PNG se conservan en [docs/screenshots](docs/screenshots) para no depender de la caducidad de los artefactos de CI.
+
+## Funcionalidades
+
+| Área | Funciones implementadas |
+|---|---|
+| Organización multiempresa | Empresas, centros, departamentos, roles y separación de datos por empresa. |
+| Plantilla | Altas individuales, importación CSV/XLSX con vista previa, bajas y reactivaciones conservando el historial. |
+| Ficha individual | Datos profesionales, fotografía privada, jornada, horarios, ausencias, bolsa, documentos y proyectos. |
+| Registro horario | Entradas, salidas, descansos, reanudaciones, rectificaciones con motivo y aprobación, control de presencia. |
+| Modalidades de fichaje | Navegador, PWA, terminal QR temporal, comprobación opcional de ubicación y teletrabajo autorizado. |
+| Planificación | Jornadas fijas, flexibles y partidas, turnos nocturnos, cuadrantes semanales, calendario anual y rotaciones repetitivas. |
+| Vacaciones y permisos | Saldos en días naturales, solicitudes, resoluciones, festivos configurables y calendario. |
+| Bolsa de horas | Comparación de jornadas aptas, autorizaciones, compensaciones y registro de liquidación externa. |
+| Dirección | Horas registradas, presencia, puntualidad, filtros por mes, centro y departamento. |
+| Documentación | Entrega privada de PDF, nóminas, contratos, certificados y acuses de recibo. |
+| Aceptación documental | Manifestación expresa, reautenticación mediante contraseña, huella SHA-256 y evidencia imprimible. |
+| Comunicaciones | Circulares, avisos individuales, confirmación de lectura y cola de correo mediante Resend. |
+| Informes | Registros originales y rectificados, exportaciones CSV/XLSX y PDF mediante impresión del navegador. |
+| Asesoría e inspección | Delegaciones revocables de consulta y acceso temporal de inspección con periodo delimitado. |
+| Proyectos | Clientes, proyectos, imputación y autorización de tiempos y estimación de costes. |
+| API REST | Consulta de agregados de proyectos mediante claves revocables de ámbito empresarial. |
+| Imagen corporativa | Nombre visible, distintivo, logotipo gráfico y cuatro paletas; cabecera principal e informe imprimible. |
+| Operación del servidor | Instalador, actualizador, migraciones, copias, restauración y diagnóstico. |
+
+### Límites funcionales relevantes
+
+- El resultado de ubicación no es prueba de presencia física. No se conservan coordenadas personales; los fichajes con incidencias de ubicación se mantienen para revisión. No existe reconocimiento facial ni fichaje biométrico.
+- Las jornadas sin movimientos no se clasifican automáticamente como absentismo. Los informes distinguen jornadas comparables y situaciones que requieren revisión.
+- La aceptación electrónica interna no equivale por sí sola a firma avanzada o cualificada. No se integra un proveedor de firma especializado.
+- La liquidación de horas y estimación de costes no constituyen una nómina ni una liquidación fiscal.
+- El modo didáctico consiste en una instalación separada con datos ficticios. La integración efectiva con FP Dual Conecta sigue pendiente.
+
+## Perfiles de acceso
+
+| Perfil | Ámbito |
+|---|---|
+| Administrador de plataforma | Creación de empresas, diagnóstico y configuración global de Resend. |
+| Administrador de empresa | Organización, altas, importación, políticas, imagen corporativa y delegaciones. |
+| Recursos Humanos | Gestión autorizada de personal, planificación, solicitudes, documentos e informes. |
+| Trabajador | Su propio fichaje, ficha, horario, solicitudes, documentos e informes. |
+| Asesoría | Consulta y exportación de jornada de las empresas que le hayan delegado acceso. |
+| Inspección / auditoría | Consulta temporal de registros dentro del periodo autorizado. |
+
+La navegación y ocultación de secciones no sustituyen los controles de autorización en el servidor.
+
+## Arquitectura
+
+```mermaid
+flowchart TD
+    U["Ordenador · Móvil · Tableta"] --> H["HTTPS / Cloudflare Tunnel"]
+    H --> A["LXC Ubuntu 24.04 · Apache"]
+    A --> P["FP360 · PHP 8.3 · PWA"]
+    P --> DB[("MariaDB")]
+    P --> D["Documentos privados"]
+    P --> Q["Cola de avisos"]
+    Q --> W["Trabajador systemd"]
+    W --> R["API Resend"]
+    DB --> B["Copias de seguridad"]
+    D --> B
+```
+
+**Tecnología:** PHP 8.3, MariaDB, Apache, HTML/CSS/JavaScript, PWA, QR y API REST. No requiere contratar una licencia de servidor web de terceros. Los servicios externos, como Resend y Cloudflare, se configuran y contratan por separado si procede.
+
+## Instalación
+
+### Requisitos recomendados
+
+| Recurso | Configuración inicial orientativa |
+|---|---|
+| Entorno | Contenedor LXC dedicado sobre Proxmox, con systemd |
+| Sistema | Ubuntu 24.04 LTS limpio |
+| CPU | 2 vCPU |
+| Memoria | 4 GB |
+| Disco | 30 GB ampliables según volumen documental |
+| Red | Acceso a Internet, HTTPS externo y puerto 80 interno restringido |
+| Permisos | Consola root del contenedor, no del nodo Proxmox |
+
+### 1. Instalación desde GitHub
+
+Ejecutar **dentro del contenedor dedicado**, como root. Revisar el código descargado antes de ejecutarlo:
+
+```bash
+apt-get update
+apt-get install -y --no-install-recommends curl ca-certificates
+curl -fsSL https://raw.githubusercontent.com/atreyu1968/FP360ControlLaboral/main/scripts/install.sh -o /root/fp360-install.sh
+less /root/fp360-install.sh
+bash /root/fp360-install.sh
+```
+
+El asistente solicita el dominio público, nombre, correo y contraseña inicial del administrador. Instala dependencias, crea una base de datos y cuenta restringida, aplica migraciones, configura Apache, el almacén documental y el temporizador de correo. No debe sobrescribir una instalación existente. La rama `main` es mutable: revise el código y la revisión que va a instalar.
+
+### 2. Acceso HTTPS
+
+Configure el dominio en el túnel existente de Cloudflare hacia la IP privada del contenedor y puerto 80. El instalador no modifica el túnel de Proxmox. Limite el acceso directo al puerto 80 y no publique MariaDB.
+
+### 3. Primer acceso
+
+Entre en el dominio configurado con las credenciales creadas por el instalador. Cree una empresa, selecciónela y configure centros, plantilla, horarios y permisos. Para las pruebas utilice exclusivamente datos ficticios.
+
+[Guía completa de instalación y mantenimiento](docs/instalacion.md).
+
+## Configuración del correo con Resend
+
+1. Verifique su dominio en [Resend Domains](https://resend.com/domains).
+2. Cree una [clave API](https://resend.com/api-keys) con permiso de envío y, si está disponible, limitada al dominio remitente.
+3. En FP360, como administrador de plataforma, abra **Organización → Correo · Resend**.
+4. Introduzca nombre, dirección remitente y clave API. Guarde con los envíos desactivados.
+5. Solicite un correo de prueba y compruebe su buzón y el registro en Resend.
+6. Revise la cola antes de activar el envío periódico.
+
+No es necesario configurar un servidor SMTP. Los mensajes son genéricos, sin documentos adjuntos, credenciales ni contenido laboral. La clave se cifra con AES-256-GCM; conserve de forma segura el secreto del servidor necesario para descifrarla. El temporizador procesa la cola aproximadamente cada minuto tras cada ejecución. La aceptación de la API no confirma entrega al buzón. No se han validado envíos con una cuenta Resend real.
+
+[Manual completo de Resend](docs/resend.md).
+
+## Actualización y mantenimiento
+
+Desde la consola root del contenedor:
+
+```bash
+# Actualización desde GitHub con copia previa
+bash /opt/fp360-control-laboral/scripts/update.sh
+
+# Copia manual
+bash /opt/fp360-control-laboral/scripts/backup.sh
+```
+
+La restauración reemplaza la base de datos y documentos; exige una confirmación expresa y crea una copia previa. Use solo copias locales confiables y pruebe primero en un contenedor separado.
+
+```bash
+bash /opt/fp360-control-laboral/scripts/restore.sh /var/backups/fp360-control-laboral/NOMBRE-DE-COPIA
+```
+
+Las copias locales no están cifradas y no incluyen todos los secretos de configuración. Proteja los secretos por separado, configure copias externas cifradas y defina su retención. Después de una restauración, revise la cola antes de volver a activar Resend.
 
 ## Seguridad y privacidad
-Los registros originales serán inmutables para usuarios ordinarios; las correcciones serán eventos adicionales con motivo, autor y fecha. El servidor asignará la hora de recepción en UTC y presentará la zona horaria del centro. Se diferenciarán la hora declarada y la hora recibida. No se almacenarán credenciales ni datos de trabajadores en GitHub. Geolocalización opcional, limitada al fichaje y sometida a evaluación de necesidad y proporcionalidad. No se contempla biometría en la primera versión.
 
-La normativa aplicable y la seguridad deberán revisarse antes de cualquier puesta en producción. La conservación de registros se diseñará para cumplir los plazos legales aplicables.
+- Control de acceso por empresa y rol, validación de sesiones y protección CSRF.
+- Contraseñas almacenadas mediante hash; clave Resend cifrada y fuera de los registros.
+- Registros originales conservados; rectificaciones con motivo, autor y fecha.
+- Hora de registro del servidor en UTC y presentación según zona horaria configurada.
+- Fotografías JPEG normalizadas de hasta 512 px, sin metadatos originales; acceso privado. Sin corrección automática de orientación EXIF en esta versión.
+- Documentos almacenados fuera del directorio web; verificación de huella SHA-256 y descargas autorizadas.
+- Geolocalización opcional, solo al fichar, sin conservación de coordenadas personales.
+- No se almacenan credenciales ni información laboral real en GitHub.
 
-## Instalación de pruebas
+La seguridad, las obligaciones de registro de jornada, conservación, protección de datos, información a trabajadores y tratamiento por proveedores externos requieren validación previa a la explotación real. Las medidas técnicas descritas no constituyen una garantía de cumplimiento normativo ni una auditoría independiente.
 
-Siga la [guía de instalación y mantenimiento](docs/instalacion.md) en un contenedor Ubuntu 24.04 LTS dedicado. No utilice datos reales.
+## Pruebas y estado de validación
 
-## Interfaz
+| Comprobación | Estado |
+|---|---|
+| Sintaxis PHP y Bash | Superada en CI |
+| Integración de MariaDB y migraciones | Superada en CI |
+| Navegador Chromium conectado a MariaDB | Superada en CI |
+| Aislamiento multiempresa y roles | Casos automatizados superados |
+| Fichajes, fotografías, documentos, informes, Excel y aceptación | Casos automatizados superados |
+| Configuración de Resend y protección de clave | Casos automatizados superados con datos ficticios |
+| Exportación y recuperación de datos | Superada en base desechable de CI |
+| Instalador, actualizador y restauración en LXC real | Pendiente |
+| Correo Resend con dominio y cuenta reales | Pendiente |
+| Dispositivos móviles físicos y QR en entorno real | Pendiente |
+| Seguridad, concurrencia, carga, normativa y manuales definitivos | Pendiente de validación integral |
 
-Navegación por pantallas con menú lateral plegable, panel de inicio con indicadores calculados a partir de la empresa activa, buscador de plantilla y diseño adaptable. Si JavaScript no está disponible, los formularios y secciones siguen accesibles en una única página. La navegación visual no reemplaza los controles de autorización del servidor.
+[Consultar GitHub Actions](https://github.com/atreyu1968/FP360ControlLaboral/actions). Los resultados de CI cubren casos concretos, no todos los escenarios de explotación.
 
-La ficha individual de trabajador ofrece siete pestañas de consulta y acceso a sus informes y documentos. El centro de notificaciones reúne recuentos de trámites y accesos directos. No incluye notificaciones push ni correo.
+## Documentación
 
-El panel de dirección incluye indicadores filtrados por centro y departamento, evolución diaria, presencia actual y puntualidad en jornadas comparables. Los datos se calculan para la plantilla actualmente activa; las jornadas sin fichaje no se clasifican automáticamente como absentismo.
+| Documento | Contenido |
+|---|---|
+| [Instalación y mantenimiento](docs/instalacion.md) | Despliegue, túnel, actualización y copias |
+| [Guía de operación](docs/cierre-funcional.md) | Procedimientos para administración, trabajador y asesoría |
+| [Configuración Resend](docs/resend.md) | Correo, seguridad, cola y diagnóstico |
+| [Registro horario](docs/registro-horario.md) | Fichajes y trazabilidad |
+| [Terminal QR y PWA](docs/terminal-pwa.md) | Fichaje presencial y acceso móvil |
+| [Horarios y cuadrantes](docs/horarios.md) | Planificación de jornadas |
+| [Vacaciones y permisos](docs/vacaciones.md) | Saldos, solicitudes y resoluciones |
+| [Bolsa de horas](docs/bolsa-horas.md) | Autorizaciones y compensaciones |
+| [Informes](docs/informes.md) | Exportación y acceso de consulta |
+| [Portal del empleado](docs/portal-empleado.md) | Documentos, acuses y comunicaciones |
+| [Proyectos e API](docs/proyectos-api.md) | Imputaciones e integraciones |
+| [Arquitectura](docs/arquitectura.md) | Diseño técnico |
+| [Hoja de ruta](docs/hoja-de-ruta.md) | Alcance de desarrollo |
 
-La planificación anual muestra el calendario individual por colores y permite generar ciclos de hasta 28 días, con un máximo de 366 días por intervalo y 10.000 asignaciones por operación. La rotación no modifica días anteriores a hoy y comprueba solapamientos nocturnos con las asignaciones adyacentes. La edición profesional modifica código, departamento y centro dentro de la empresa activa, sin cambiar la identidad global de la cuenta.
+## Identidad y derechos
 
-## Administración de plantilla
+FP360 Control Laboral se desarrolla con código e identidad visual propios. No incluye código ni recursos propietarios de terceros. Este README no concede una licencia de reutilización.
 
-Aplicar la migración 011_company_brand.sql. El administrador de empresa dispone de un directorio con filtros, altas CSV UTF-8 de hasta 100 empleados, vista previa válida durante diez minutos y confirmación de lote transaccional. Las contraseñas aleatorias se muestran una vez y deben entregarse individualmente por canal seguro. También se admite XLSX de una sola hoja, sin fórmulas, macros ni celdas combinadas, con plantilla descargable. Las bajas y reactivaciones afectan a la afiliación, conservan el historial y requieren motivo. No se permite dar de baja con una jornada abierta. Los departamentos son un catálogo complementario, no una restricción de las fichas existentes. La personalización comprende nombre visible, distintivo de iniciales y cuatro paletas en la cabecera principal y administración; admite además un logotipo gráfico en la cabecera principal y el informe imprimible. La pantalla de acceso anterior a seleccionar empresa conserva la identidad FP360.
+---
 
-## Desarrollo
-- [Arquitectura y requisitos](docs/arquitectura.md)
-- [Plan de desarrollo](docs/hoja-de-ruta.md)
-- [Registro horario](docs/registro-horario.md)
-- [Terminales QR y PWA](docs/terminal-pwa.md)
-- [Horarios y cuadrantes](docs/horarios.md)
-- [Vacaciones y permisos](docs/vacaciones.md)
-- [Bolsa de horas](docs/bolsa-horas.md)
-- [Informes de jornada y acceso de consulta](docs/informes.md)
-- [Portal del empleado y comunicaciones](docs/portal-empleado.md)
-- [Proyectos e integraciones API](docs/proyectos-api.md)
-
-El proyecto se desarrolla con código e identidad visual propios. No incluye código ni recursos propietarios de terceros. No se concede una licencia de reutilización mediante este README.
-
-## Fotografías de empleados
-
-Migración 012_employee_photos.sql. RRHH y administración pueden añadir, sustituir y eliminar la fotografía desde la ficha individual. El trabajador consulta solo su propia imagen. La foto se almacena como JPEG normalizado (máximo 512 px en su dimensión mayor) en MariaDB, separada por empresa, y queda incluida en las copias de base de datos. Se descartan metadatos EXIF durante la recodificación; no se realiza reconocimiento facial. Las fotografías originales no se conservan. Se admiten JPEG, PNG y WebP hasta 5 MB y 12 megapíxeles. En instalaciones previas, ejecutar como root: apt-get update && apt-get install -y php8.3-gd antes de actualizar y reiniciar Apache. El instalador nuevo incluye GD. La eliminación de la foto activa no elimina las copias históricas de seguridad: aplicar su política de retención. Revisar la base jurídica, finalidad, necesidad y protección de datos antes de usar fotografías reales. No hay corrección automática de orientación EXIF en esta versión.
-
-## Cierre de funcionalidades 0.9.7-dev
-
-- Migraciones 013–017: geolocalización opcional durante el fichaje y teletrabajo declarado, logotipo, cola de correo, asesoría y aceptación documental. No se almacenan coordenadas personales; el resultado de ubicación no es prueba de presencia física. Una incidencia no elimina el registro.
-- Excel: máximo 100 filas, 2 MB comprimidos, una hoja, cinco columnas de la plantilla. Códigos con ceros iniciales deben ser texto. Se rechazan fórmulas, macros y estructuras no admitidas.
-- Avisos por correo: selección expresa en entrega documental o publicación de circular. Cola sin adjuntos, contenido genérico y acceso al portal. El administrador de plataforma configura Resend desde Organización > Correo · Resend. El instalador y actualizador incorporan el temporizador de envío; no se envía correo sin selección expresa y activación global. Consultar [guía Resend](docs/resend.md).
-- Asesoría: delegaciones independientes por empresa, revocables; exclusivamente consulta y exportación de jornada. No se conceden permisos RRHH ni acceso a documentos privados.
-- Aceptación documental: confirmación expresa y reautenticación mediante contraseña, huella SHA-256, declaración y evidencia imprimible. No equivale por sí sola a firma avanzada o cualificada ni certifica la validez jurídica del contrato.
-- Estado: desarrollo estabilizado, sujeto a pruebas de instalación, seguridad, concurrencia, funcionamiento móvil y revisión jurídica antes de producción. El correo necesita configuración y comprobación con el transporte real.
+<p align="center"><strong>FP360 Control Laboral</strong><br>Plataforma de registro horario y gestión laboral · Proyecto en desarrollo</p>
