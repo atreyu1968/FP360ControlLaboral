@@ -32,6 +32,12 @@ SQL
     mariadb fp360_laboral -e "INSERT INTO schema_migrations(filename,sha256) VALUES('$name','$sum')"
   done
 }
+code_permissions(){
+  chown -R root:root "$APP"
+  find "$APP" -path "$APP/.git" -prune -o -type d -exec chmod 755 {} +
+  find "$APP" -path "$APP/.git" -prune -o -type f -exec chmod 644 {} +
+  chmod 700 "$APP/.git"
+}
 check_code(){
   find "$APP/src" "$APP/public" "$APP/scripts" "$APP/tests" -name '*.php' -print0 | xargs -0 -n1 php -l >/dev/null
   for t in "$APP"/tests/*_test.php; do php "$t"; done
