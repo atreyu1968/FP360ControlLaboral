@@ -38,6 +38,7 @@ function portal_upload(int $cid,int $actor,array $data,array $file):void {
     $uid=(int)($data['employee']??0);portal_employee($cid,$uid);
     $category=$data['category']??'';if(!in_array($category,['payroll','contract','certificate','other'],true))throw new DomainException('Categoría no válida.');
     $title=checked_text($data['title']??'',180);
+    $acceptance=($data['acceptance']??'')==='1';if($acceptance&&$category!=='contract')throw new DomainException('La aceptación solo se solicita para contratos.');
     $tmp=$file['tmp_name']??'';
     if(($file['error']??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_OK||!is_string($tmp)||!is_uploaded_file($tmp)||!portal_pdf_valid($tmp))throw new DomainException('Seleccione un PDF válido de hasta 10 MB.');
     $key=bin2hex(random_bytes(32));$path=portal_path($key);
@@ -46,7 +47,7 @@ function portal_upload(int $cid,int $actor,array $data,array $file):void {
     if(!chmod($path,0600)){@unlink($path);throw new RuntimeException('No se pudo proteger el documento.');}
     try{
         db()->beginTransaction();
-        query('INSERT INTO employee_documents(company_id,user_id,category,title,storage_key,sha256,byte_size,receipt_required,uploaded_by) VALUES(?,?,?,?,?,?,?,?,?)',[$cid,$uid,$category,$title,$key,$hash,$size,isset($data['receipt'])?1:0,$actor]);
+        query('INSERT INTO employee_documents(company_id,user_id,category,title,storage_key,sha256,byte_size,receipt_required,uploaded_by,acceptance_requested) VALUES(?,?,?,?,?,?,?,?,?,?)',[$cid,$uid,$category,$title,$key,$hash,$size,isset($data['receipt'])?1:0,$actor,$acceptance?1:0]);
         $id=(int)db()->lastInsertId();
         audit($cid,$actor,'document.delivered',['id'=>$id,'recipient'=>$uid,'sha256'=>$hash]);
         if(($data['notify']??'')==='1')notification_enqueue($cid,'document',$id,$uid);
