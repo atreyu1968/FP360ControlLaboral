@@ -10,6 +10,7 @@ require __DIR__.'/../src/time_bank.php';
 require __DIR__.'/../src/reports.php';
 require __DIR__.'/../src/employee_profile.php';
 require __DIR__.'/../src/portal.php';
+require __DIR__.'/../src/notification_mail.php';
 require __DIR__.'/../src/projects.php';
 require __DIR__.'/../src/integration.php';
 require __DIR__.'/../src/staff_admin.php';
