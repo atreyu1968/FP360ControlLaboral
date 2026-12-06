@@ -24,6 +24,16 @@ const go=async(p,id)=>{await p.goto(base+'/#'+id);await p.locator('#'+id).waitFo
 const form=(p,action)=>p.locator('form').filter({has:p.locator('input[name=action][value="'+action+'"]')});
 try{
  const {ctx:adminCtx,page:admin}=await context('manager@example.invalid');
+ await go(admin,'correo');
+ const config=form(admin,'resend_save');await config.locator('input[name=sender_name]').fill('FP360 CI');
+ await config.locator('input[name=sender_email]').fill('sender@example.invalid');
+ const fake='re_browser_fixture_not_real_123456';
+ await config.locator('input[name=api_key]').fill(fake);
+ await config.getByRole('button',{name:'Guardar configuración'}).click();
+ await admin.getByText('Configuración guardada.',{exact:true}).waitFor();
+ assert.equal(await config.locator('input[name=api_key]').inputValue(),'');
+ assert.ok(!(await admin.content()).includes(fake));
+ await admin.screenshot({path:'test-results/resend.png',fullPage:true});
  await go(admin,'inicio');await admin.screenshot({path:'test-results/admin.png',fullPage:true});
  await go(admin,'plantilla');
  const link=admin.locator('#plantilla tbody tr').filter({hasText:'one@example.invalid'}).locator('a');
@@ -83,6 +93,7 @@ try{
  await go(emp,'comunicaciones');const circular=emp.locator('article.incident').filter({hasText:'Circular de prueba'});await circular.getByRole('button',{name:'Marcar como leído'}).click();
  await circular.getByText('Leído',{exact:true}).waitFor();
  await go(emp,'informes');const d=emp.waitForEvent('download');await emp.getByRole('button',{name:'Descargar Excel'}).click();assert.match((await d).suggestedFilename(),/\.xlsx$/);
+ assert.equal(await emp.locator('#correo').count(),0);
  assert.equal((await emp.request.get(base+'/analytics.php')).status(),403);
  assert.equal((await emp.request.get(base+'/staff.php')).status(),403);
  assert.equal((await emp.request.get(base+'/employee.php?id=999999')).status(),403);
