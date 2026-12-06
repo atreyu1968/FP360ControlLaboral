@@ -58,12 +58,14 @@ function leave_request(int $cid,int $uid,array $data):void {
 function leave_decide(int $cid,int $actor,int $id,string $decision,string $note):void {
     if(!in_array($decision,['approved','rejected','cancelled'],true))throw new DomainException('Decisión no válida.');
     if($decision!=='cancelled')shift_manager($cid,$actor);
+    else { $m=current_membership($actor,$cid);if(!$m||$m['role']!=='employee')throw new DomainException('Operación no autorizada.'); }
     $note=checked_text($note,500);
+    $r=query('SELECT user_id FROM leave_requests WHERE company_id=? AND id=?',[$cid,$id])->fetch();
+    if(!$r)throw new DomainException('Solicitud no encontrada.');
+    $uid=(int)$r['user_id'];
     db()->beginTransaction();
     try{
-        $r=query('SELECT user_id FROM leave_requests WHERE company_id=? AND id=?',[$cid,$id])->fetch();
-        if(!$r)throw new DomainException('Solicitud no encontrada.');
-        $uid=(int)$r['user_id'];leave_lock_employee($cid,$uid);
+        leave_lock_employee($cid,$uid);
         $r=query('SELECT * FROM leave_requests WHERE company_id=? AND id=? FOR UPDATE',[$cid,$id])->fetch();
         if($r['status']!=='pending')throw new DomainException('Solo se pueden resolver solicitudes pendientes.');
         if($decision==='cancelled'?$actor!==$uid:$actor===$uid)throw new DomainException('Operación no autorizada.');
