@@ -3,7 +3,7 @@ const shell=document.querySelector('.shell-layout'),nav=shell?.querySelector('.s
 if(shell&&nav&&main){
  const panels=[...main.querySelectorAll(':scope > section.panel')];
  const links=[...nav.querySelectorAll('a[href^="#"]')];
- const groups={inicio:['inicio','presencia'],fichaje:['fichaje','movimientos-hoy'],plantilla:['plantilla','alta-empleado'],empresa:['empresa','nueva-empresa','centros']};
+ const groups={inicio:['inicio','presencia'],fichaje:['fichaje','movimientos-hoy'],incidencias:['incidencias','incidencias-list'],plantilla:['plantilla','alta-empleado'],empresa:['empresa','nueva-empresa','centros']};
  function select(){
   let id=location.hash.slice(1);
   if(!id){try{id=sessionStorage.getItem('fp360-return-view')||'';sessionStorage.removeItem('fp360-return-view');}catch{}}
@@ -12,7 +12,7 @@ if(shell&&nav&&main){
   const visible=new Set(groups[id]||[id]);
   panels.forEach(p=>{p.hidden=!visible.has(p.id);});
   links.forEach(a=>{const on=a.hash==='#'+id;if(on){a.setAttribute('aria-current','page');const d=a.closest('details');if(d)d.open=true;}else a.removeAttribute('aria-current');});
-  document.getElementById(id)?.scrollIntoView({block:'start'});
+  if(location.hash)document.getElementById(id)?.scrollIntoView({block:'start'});else window.scrollTo(0,0);
  }
  const narrow=matchMedia('(max-width:850px)');
  function collapse(value){shell.classList.toggle('nav-collapsed',value);toggle?.setAttribute('aria-expanded',String(!value));}
