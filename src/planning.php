@@ -16,7 +16,9 @@ function rotation_apply(int $cid,int $actor,array $data,string $today):int{
     shift_manager($cid,$actor);
     $from=(string)($data['from']??'');$to=(string)($data['to']??'');
     if($from<$today)throw new DomainException('La rotación solo se aplica desde hoy.');
-    $pattern=array_map('intval',explode(',',(string)($data['pattern']??'')));
+    $raw=(string)($data['pattern']??'');
+    if(!preg_match('/^[1-9][0-9]{0,17}(?:,[1-9][0-9]{0,17}){0,27}$/D',$raw))throw new DomainException('Introduzca identificadores de turnos separados por comas.');
+    $pattern=array_map('intval',explode(',',$raw));
     $plan=rotation_dates($from,$to,$pattern);
     $ids=array_values(array_unique(array_filter(array_map('intval',(array)($data['employees']??[])),fn($x)=>$x>0)));
     if(!$ids||count($ids)>50||count($ids)*count($plan)>10000)throw new DomainException('Máximo 50 empleados y 10.000 asignaciones por operación.');
