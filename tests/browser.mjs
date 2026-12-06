@@ -45,6 +45,7 @@ try{
  await delivery.locator('input[type=file]').setInputFiles({name:'demo.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\n%%EOF\n')});
  await delivery.getByRole('button',{name:'Entregar documento'}).click();
  await admin.getByText('Documento ficticio CI',{exact:true}).waitFor();
+ await delivery.locator('select[name=employee]').selectOption({label:'one@example.invalid'});await delivery.locator('select[name=category]').selectOption('contract');await delivery.locator('input[name=title]').fill('Contrato ficticio CI');await delivery.locator('input[name=acceptance]').check();await delivery.locator('input[name=notify]').check();await delivery.locator('input[type=file]').setInputFiles({name:'contrato.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\n%%EOF\n')});await delivery.getByRole('button',{name:'Entregar documento'}).click();await admin.getByText('Contrato ficticio CI',{exact:true}).waitFor();
  await go(admin,'comunicaciones');
  const msg=form(admin,'portal_message');await msg.locator('input[name=subject]').fill('Circular de prueba');await msg.locator('textarea').fill('Mensaje ficticio');await msg.getByRole('button').click();
  await admin.getByText('Circular de prueba',{exact:true}).waitFor();
@@ -77,7 +78,8 @@ try{
  await go(emp,'documentos');const doc=emp.locator('article.portal-doc').filter({hasText:'Documento ficticio CI'});
  const downloadPromise=emp.waitForEvent('download');await doc.getByRole('button',{name:'Descargar PDF'}).click();const download=await downloadPromise;assert.match(download.suggestedFilename(),/\.pdf$/);
  await doc.locator('input[name=confirm]').check();await doc.getByRole('button',{name:'Confirmar recepción'}).click();
- await emp.getByText('Recibido',{exact:true}).waitFor();
+ await doc.getByText('Recibido',{exact:true}).waitFor();
+ const contract=emp.locator('article.portal-doc').filter({hasText:'Contrato ficticio CI'});const accept=contract.locator('form').filter({has:emp.locator('input[name=action][value=portal_accept]')});await accept.locator('input[name=confirm]').check();await accept.locator('input[name=password]').fill(password);await accept.getByRole('button',{name:'Aceptar documento'}).click();await contract.getByRole('link',{name:'Evidencia de aceptación'}).click();await emp.getByRole('heading',{name:'Evidencia de aceptación electrónica'}).waitFor();
  await go(emp,'comunicaciones');const circular=emp.locator('article.incident').filter({hasText:'Circular de prueba'});await circular.getByRole('button',{name:'Marcar como leído'}).click();
  await circular.getByText('Leído',{exact:true}).waitFor();
  await go(emp,'informes');const d=emp.waitForEvent('download');await emp.getByRole('button',{name:'Descargar Excel'}).click();assert.match((await d).suggestedFilename(),/\.xlsx$/);
