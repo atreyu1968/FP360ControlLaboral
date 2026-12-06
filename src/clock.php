@@ -47,6 +47,7 @@ function clock_record(int $company,int $uid,string $kind,string $request,string 
         $workplace=query('SELECT e.workplace_id,e.remote_allowed,w.qr_required,w.geo_enabled,w.geo_lat,w.geo_lon,w.geo_radius FROM employees e LEFT JOIN workplaces w ON w.company_id=e.company_id AND w.id=e.workplace_id WHERE e.company_id=? AND e.user_id=?',[$company,$uid])->fetch();
         $channel='web';$terminalWid=null;
         $remote=($location['remote']??'')==='1';
+        if($remote&&$terminalToken!=='')throw new DomainException('Seleccione una modalidad de fichaje coherente.');
         if($remote&&empty($workplace['remote_allowed']))throw new DomainException('Teletrabajo no autorizado.');
         if($terminalToken!==''){
             $claims=terminal_verify($terminalToken,terminal_secret(),time());
