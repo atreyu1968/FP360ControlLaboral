@@ -58,15 +58,16 @@ function correction_request(int $cid,int $uid,string $zone,array $data): void {
 function correction_decide(int $cid,int $actor,int $id,string $decision,string $reason): void {
     if(!in_array($decision,['approved','rejected'],true))throw new DomainException('Resolución no válida.');
     $reason=checked_text($reason,1000);
+    $m=current_membership($actor,$cid);
+    if(!$m || !can_manage_people($m['role']))throw new DomainException('Sin permisos de resolución.');
+    $c=query('SELECT user_id FROM clock_corrections WHERE company_id=? AND id=?',[$cid,$id])->fetch();
+    if(!$c || (int)$c['user_id']===$actor)throw new DomainException('Solicitud no autorizada.');
+    $uid=(int)$c['user_id'];
     db()->beginTransaction();
     try{
-        $m=query('SELECT role FROM memberships WHERE company_id=? AND user_id=? AND active=1 FOR UPDATE',[$cid,$actor])->fetch();
-        if(!$m || !can_manage_people($m['role']))throw new DomainException('Sin permisos de resolución.');
-        $c=query('SELECT * FROM clock_corrections WHERE company_id=? AND id=? FOR UPDATE',[$cid,$id])->fetch();
-        if(!$c || (int)$c['user_id']===$actor)throw new DomainException('Solicitud no autorizada.');
-        $uid=(int)$c['user_id'];
         if(!query('SELECT user_id FROM employees WHERE company_id=? AND user_id=? FOR UPDATE',[$cid,$uid])->fetch())throw new DomainException('Empleado no encontrado.');
         $c=query('SELECT * FROM clock_corrections WHERE company_id=? AND id=? FOR UPDATE',[$cid,$id])->fetch();
+        if(!$c||(int)$c['user_id']!==$uid)throw new DomainException('Solicitud no autorizada.');
         if($c['status']!=='pending')throw new DomainException('La solicitud ya fue resuelta.');
         if($decision==='approved'){
             [$original,$approved]=correction_history($cid,$uid);
