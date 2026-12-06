@@ -5,7 +5,8 @@ if (PHP_SAPI !== 'cli') { http_response_code(403); exit; }
 try {
     $email=checked_email($argv[1]??'');
     $name=checked_text($argv[2]??'',180);
-    fwrite(STDERR,"Introduzca una contraseña inicial por entrada estándar (sin mostrarla en el terminal): ");
+    if(function_exists('stream_isatty')&&stream_isatty(STDIN))throw new DomainException('Utilice una entrada estándar no interactiva y oculta.');
+    fwrite(STDERR,"Leyendo contraseña inicial desde entrada estándar.\n");
     $password=checked_password(rtrim((string)fgets(STDIN),"\r\n"));
     query('INSERT INTO users(email,name,password_hash,platform_admin) VALUES(?,?,?,1)',[$email,$name,hash_password($password)]);
     echo "Administrador creado.\n";
