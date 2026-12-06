@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 // Only against a disposable, empty database explicitly named fp360_ci.
-foreach(['bootstrap','clock','corrections','terminal','schedules','leave','time_bank','reports','portal','projects','integration','employee_profile','analytics','planning','staff_admin','photos','location','staff_xlsx','report_xlsx','brand_logo'] as $m)require __DIR__.'/../src/'.$m.'.php';
+foreach(['bootstrap','clock','corrections','terminal','schedules','leave','time_bank','reports','portal','projects','integration','employee_profile','analytics','planning','staff_admin','photos','location','staff_xlsx','report_xlsx','brand_logo','notification_mail'] as $m)require __DIR__.'/../src/'.$m.'.php';
 if(getenv('FP360_CI')!=='1'||db()->query('SELECT DATABASE()')->fetchColumn()!=='fp360_ci')throw new RuntimeException('Disposable CI database required');
 function check(bool $ok,string $label):void{if(!$ok)throw new RuntimeException($label);echo "OK: $label\n";}
 function reject(callable $fn,string $label):void{try{$fn();}catch(DomainException $e){echo "OK: $label\n";return;}throw new RuntimeException($label);}
@@ -136,4 +136,13 @@ check(brand_logo_read($c1,$u1)===$normalized,'company logo visible to own employ
 reject(fn()=>brand_logo_read($c1,$u2),'foreign logo denied');
 reject(fn()=>brand_logo_save($c1,$u1,$raw),'employee logo upload denied');
 brand_logo_remove($c1,$admin);check(!brand_logo_exists($c1),'logo removed');
+notification_enqueue($c1,'document',999999,$u1);
+notification_enqueue($c1,'document',999999,$u1);
+check((int)query("SELECT COUNT(*) FROM notification_mail WHERE company_id=? AND kind='document' AND item_id=999999",[$c1])->fetchColumn()===1,'mail queue deduplicated');
+notification_enqueue($c1,'document',999998,$u2);
+check((int)query('SELECT COUNT(*) FROM notification_mail WHERE user_id=?',[$u2])->fetchColumn()===0,'mail queue tenant isolated');
+$claimed=notification_claim();check($claimed!==null&&notification_destination($claimed)==='one@example.invalid','mail claim destination');
+notification_finish((int)$claimed['id'],'accepted');
+check(notification_claim()===null,'mail not sent twice');
+[$subject,$body]=notification_content('https://fp360.example.invalid');check(str_contains($body,'https://fp360.example.invalid/'),'generic mail content');
 echo "MariaDB integration checks completed\n";
