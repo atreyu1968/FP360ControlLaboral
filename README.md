@@ -2,7 +2,7 @@
 
 Sistema multiempresa de registro horario y gestión laboral, autohospedado, con una modalidad didáctica para Formación Profesional.
 
-**Estado:** versión 0.9.4-dev. Código inicial de autenticación, multiempresa, fichajes, rectificaciones, terminal QR, planificación semanal y gestión de vacaciones y permisos. Incluye instalador para Ubuntu 24.04 LTS y pruebas iniciales de integración MariaDB. No es todavía un producto validado para producción.
+**Estado:** versión 0.9.5-dev. Código inicial de autenticación, multiempresa, fichajes, rectificaciones, terminal QR, planificación semanal y gestión de vacaciones y permisos. Incluye instalador para Ubuntu 24.04 LTS y pruebas iniciales de integración MariaDB. No es todavía un producto validado para producción.
 
 ## Objetivos
 - Registro de entrada, salida, pausas e incidencias mediante navegador, PWA y terminal QR.
@@ -33,6 +33,10 @@ La ficha individual de trabajador ofrece siete pestañas de consulta y acceso a 
 El panel de dirección incluye indicadores filtrados por centro y departamento, evolución diaria, presencia actual y puntualidad en jornadas comparables. Los datos se calculan para la plantilla actualmente activa; las jornadas sin fichaje no se clasifican automáticamente como absentismo.
 
 La planificación anual muestra el calendario individual por colores y permite generar ciclos de hasta 28 días, con un máximo de 366 días por intervalo y 10.000 asignaciones por operación. La rotación no modifica días anteriores a hoy y comprueba solapamientos nocturnos con las asignaciones adyacentes. La edición profesional modifica código, departamento y centro dentro de la empresa activa, sin cambiar la identidad global de la cuenta.
+
+## Administración de plantilla
+
+Aplicar la migración 011_company_brand.sql. El administrador de empresa dispone de un directorio con filtros, altas CSV UTF-8 de hasta 100 empleados, vista previa válida durante diez minutos y confirmación de lote transaccional. Las contraseñas aleatorias se muestran una vez y deben entregarse individualmente por canal seguro. Los CSV pueden prepararse en Excel; no se importa XLSX directamente. Las bajas y reactivaciones afectan a la afiliación, conservan el historial y requieren motivo. No se permite dar de baja con una jornada abierta. Los departamentos son un catálogo complementario, no una restricción de las fichas existentes. La personalización comprende nombre visible, distintivo de iniciales y cuatro paletas en la cabecera principal y administración; no incluye carga de logotipos ni personalización de informes o acceso.
 
 ## Desarrollo
 - [Arquitectura y requisitos](docs/arquitectura.md)
