@@ -47,7 +47,7 @@ backup_stopped(){
   mkdir -p "$BACKUPS"; chmod 700 "$BACKUPS"
   tmp=$(mktemp -d "$BACKUPS/.tmp.XXXXXXXX")
   dest="$BACKUPS/$(date -u +%Y%m%dT%H%M%SZ)-$(openssl rand -hex 4)"
-  mariadb-dump --single-transaction --routines --triggers fp360_laboral > "$tmp/database.sql"
+  mariadb-dump --hex-blob --single-transaction --routines --triggers fp360_laboral > "$tmp/database.sql"
   tar -C "$DATA" -czf "$tmp/documents.tar.gz" documents
   git -C "$APP" rev-parse HEAD > "$tmp/revision"
   (cd "$tmp"; sha256sum database.sql documents.tar.gz revision > SHA256SUMS)
