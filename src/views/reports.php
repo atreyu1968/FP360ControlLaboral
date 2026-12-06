@@ -1,12 +1,13 @@
 <?php
 $cid=(int)$tenant['id'];$uid=(int)$user['id'];
-$staff=report_staff($cid,$uid,$role);
+$staff=[];
 $now=new DateTimeImmutable('now',new DateTimeZone($tenant['timezone']));
 $from=$now->format('Y-m-01');$to=$now->format('Y-m-d');$grant=null;
 if($role==='auditor'){
     $grant=query('SELECT range_start,range_end,valid_until FROM report_access WHERE company_id=? AND user_id=? AND valid_until>UTC_TIMESTAMP()',[$cid,$uid])->fetch();
     if($grant){$from=$grant['range_start'];$to=min($grant['range_end'],shift_date($from)->modify('+30 days')->format('Y-m-d'));}
 }
+if($role!=='auditor'||$grant)$staff=report_staff($cid,$uid,$role);
 ?>
 <section class="panel" id="informes"><h2><?=$role==='auditor'?'Consulta de inspección y auditoría':'Informes de registro horario'?></h2><p>Seleccione el periodo (máximo 31 días) y el formato. Los informes distinguen fichajes originales y rectificados.</p>
 <?php if($role==='auditor'&&!$grant):?><p class="error">La autorización temporal ha caducado o no existe.</p><?php else:?>
