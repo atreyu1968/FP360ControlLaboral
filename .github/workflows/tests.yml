@@ -13,3 +13,6 @@ jobs:
         run: find src public scripts tests -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Clock logic
         run: php tests/clock_test.php
+
+      - name: Correction logic
+        run: php tests/corrections_test.php
