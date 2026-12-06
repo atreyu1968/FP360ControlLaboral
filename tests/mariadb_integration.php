@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 // Only against a disposable, empty database explicitly named fp360_ci.
-foreach(['bootstrap','clock','corrections','terminal','schedules','leave','time_bank','reports','portal','projects','integration','employee_profile','analytics','planning'] as $m)require __DIR__.'/../src/'.$m.'.php';
+foreach(['bootstrap','clock','corrections','terminal','schedules','leave','time_bank','reports','portal','projects','integration','employee_profile','analytics','planning','staff_admin'] as $m)require __DIR__.'/../src/'.$m.'.php';
 if(getenv('FP360_CI')!=='1'||db()->query('SELECT DATABASE()')->fetchColumn()!=='fp360_ci')throw new RuntimeException('Disposable CI database required');
 function check(bool $ok,string $label):void{if(!$ok)throw new RuntimeException($label);echo "OK: $label\n";}
 function reject(callable $fn,string $label):void{try{$fn();}catch(DomainException $e){echo "OK: $label\n";return;}throw new RuntimeException($label);}
@@ -73,4 +73,21 @@ reject(fn()=>profile_update_professional($c1,$admin,$u2,['code'=>'NO','departmen
 check(rotation_dates('2028-02-28','2028-03-01',[1,2])===['2028-02-28'=>1,'2028-02-29'=>2,'2028-03-01'=>1],'leap year rotation');
 check(rotation_conflict(['mode'=>'fixed','end_min'=>1800],['mode'=>'fixed','start_min'=>300]),'night overlap detected');
 check(!rotation_conflict(['mode'=>'fixed','end_min'=>1800],['mode'=>'fixed','start_min'=>480]),'night nonoverlap');
+$csv="nombre;correo;codigo;departamento;centro_id\nImport Demo;import@example.invalid;IMP01;Logística;0\n";
+check(count(staff_csv($csv))===1,'CSV valid');
+reject(fn()=>staff_csv($csv."Duplicate;import@example.invalid;IMP02;;0\n"),'CSV duplicate rejected');
+$creds=staff_import($c1,$admin,$csv);
+$imp=(int)query("SELECT id FROM users WHERE email='import@example.invalid'")->fetchColumn();
+check(count($creds)===1&&password_verify($creds[0]['password'],query('SELECT password_hash FROM users WHERE id=?',[$imp])->fetchColumn()),'CSV created hashed credentials');
+reject(fn()=>staff_import($c1,$admin,$csv),'duplicate import denied');
+staff_membership($c1,$admin,$imp,false,'CI deactivation');
+check(current_membership($imp,$c1)===null,'membership disabled');
+check((int)query('SELECT COUNT(*) FROM employees WHERE company_id=? AND user_id=?',[$c1,$imp])->fetchColumn()===1,'employee retained');
+staff_membership($c1,$admin,$imp,true,'CI reactivation');
+check(current_membership($imp,$c1)!==null,'membership reactivated');
+reject(fn()=>staff_membership($c1,$admin,$u2,false,'CI foreign'),'foreign membership denied');
+reject(fn()=>staff_import($c1,$u1,$csv),'employee import denied');
+brand_save($c1,$admin,['display_name'=>'Demo A','initials'=>'DA','palette'=>'teal']);
+check(brand_get($c1)['palette']==='teal'&&brand_get($c2)['palette']==='blue','brand tenant isolation');
+reject(fn()=>brand_save($c1,$admin,['display_name'=>'Demo','initials'=>'DA','palette'=>'invalid']),'brand invalid palette');
 echo "MariaDB integration checks completed\n";
