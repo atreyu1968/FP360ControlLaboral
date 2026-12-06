@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-foreach(['bootstrap','clock','corrections','schedules','leave','time_bank','reports','report_xlsx'] as $module)require __DIR__.'/../src/'.$module.'.php';
+foreach(['bootstrap','clock','corrections','schedules','leave','time_bank','reports','report_xlsx','staff_admin','brand_logo'] as $module)require __DIR__.'/../src/'.$module.'.php';
 header('Cache-Control: no-store, private');header('X-Content-Type-Options: nosniff');header('Referrer-Policy: no-referrer');header('X-Frame-Options: DENY');
 header("Content-Security-Policy: default-src 'self'; style-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
 begin_session();
