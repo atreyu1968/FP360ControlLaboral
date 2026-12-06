@@ -66,10 +66,10 @@ function project_submit(int $cid,int $uid,string $zone,array $data):void {
 function project_decide(int $cid,int $actor,string $zone,int $id,string $decision,string $note):void {
     shift_manager($cid,$actor);if(!in_array($decision,['approved','rejected'],true))throw new DomainException('Decisión no válida.');
     $note=checked_text($note,500);
+    $r=query('SELECT user_id FROM project_time WHERE company_id=? AND id=?',[$cid,$id])->fetch();if(!$r)throw new DomainException('Imputación no encontrada.');
+    $uid=(int)$r['user_id'];if($uid===$actor)throw new DomainException('No puede autorizar su propia imputación.');
     db()->beginTransaction();
     try{
-        $r=query('SELECT user_id FROM project_time WHERE company_id=? AND id=?',[$cid,$id])->fetch();if(!$r)throw new DomainException('Imputación no encontrada.');
-        $uid=(int)$r['user_id'];if($uid===$actor)throw new DomainException('No puede autorizar su propia imputación.');
         leave_lock_employee($cid,$uid);
         $r=query('SELECT * FROM project_time WHERE company_id=? AND id=? FOR UPDATE',[$cid,$id])->fetch();
         if($r['status']!=='pending')throw new DomainException('Imputación ya resuelta.');
