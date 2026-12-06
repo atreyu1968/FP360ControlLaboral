@@ -1,0 +1,61 @@
+CREATE TABLE IF NOT EXISTS companies (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ name VARCHAR(180) NOT NULL,
+ tax_id VARCHAR(30) NULL,
+ timezone VARCHAR(64) NOT NULL DEFAULT 'Atlantic/Canary',
+ active BOOLEAN NOT NULL DEFAULT TRUE,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS users (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ email VARCHAR(254) NOT NULL UNIQUE,
+ name VARCHAR(180) NOT NULL,
+ password_hash VARCHAR(255) NOT NULL,
+ platform_admin BOOLEAN NOT NULL DEFAULT FALSE,
+ active BOOLEAN NOT NULL DEFAULT TRUE,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS memberships (
+ company_id BIGINT UNSIGNED NOT NULL,
+ user_id BIGINT UNSIGNED NOT NULL,
+ role ENUM('company_admin','hr','employee','auditor') NOT NULL,
+ active BOOLEAN NOT NULL DEFAULT TRUE,
+ PRIMARY KEY(company_id,user_id),
+ FOREIGN KEY(company_id) REFERENCES companies(id),
+ FOREIGN KEY(user_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS workplaces (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ company_id BIGINT UNSIGNED NOT NULL,
+ name VARCHAR(180) NOT NULL,
+ timezone VARCHAR(64) NOT NULL DEFAULT 'Atlantic/Canary',
+ UNIQUE KEY workplace_company_id(company_id,id),
+ FOREIGN KEY(company_id) REFERENCES companies(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS employees (
+ company_id BIGINT UNSIGNED NOT NULL,
+ user_id BIGINT UNSIGNED NOT NULL,
+ workplace_id BIGINT UNSIGNED NULL,
+ employee_code VARCHAR(40) NOT NULL,
+ department VARCHAR(120) NOT NULL DEFAULT '',
+ PRIMARY KEY(company_id,user_id),
+ UNIQUE KEY employee_code_company(company_id,employee_code),
+ FOREIGN KEY(company_id,user_id) REFERENCES memberships(company_id,user_id),
+ FOREIGN KEY(company_id,workplace_id) REFERENCES workplaces(company_id,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS audit_events (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ company_id BIGINT UNSIGNED NULL,
+ actor_id BIGINT UNSIGNED NOT NULL,
+ action VARCHAR(80) NOT NULL,
+ details JSON NOT NULL,
+ created_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+ FOREIGN KEY(company_id) REFERENCES companies(id),
+ FOREIGN KEY(actor_id) REFERENCES users(id),
+ INDEX(company_id,created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS login_throttle (
+ bucket CHAR(64) PRIMARY KEY,
+ attempts INT UNSIGNED NOT NULL DEFAULT 0,
+ window_started DATETIME NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
