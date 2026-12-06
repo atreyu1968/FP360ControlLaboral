@@ -61,7 +61,7 @@ function current_user(): ?array {
     return query('SELECT id,email,name,platform_admin FROM users WHERE id=? AND active=1', [$_SESSION['uid']])->fetch() ?: null;
 }
 function current_membership(int $uid, int $company): ?array {
-    return query('SELECT m.role,c.id,c.name,c.timezone FROM memberships m JOIN companies c ON c.id=m.company_id WHERE m.user_id=? AND m.company_id=? AND m.active=1 AND c.active=1', [$uid,$company])->fetch() ?: null;
+    return query('SELECT m.role,c.id,c.name,c.timezone FROM memberships m JOIN companies c ON c.id=m.company_id JOIN users u ON u.id=m.user_id WHERE u.active=1 AND m.user_id=? AND m.company_id=? AND m.active=1 AND c.active=1', [$uid,$company])->fetch() ?: null;
 }
 function can_manage_people(?string $role): bool {
     return in_array($role, ['company_admin','hr'], true);
