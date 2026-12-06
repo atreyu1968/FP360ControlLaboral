@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 // Only against a disposable, empty database explicitly named fp360_ci.
-foreach(['bootstrap','clock','corrections','terminal','schedules','leave','time_bank','reports','portal','projects','integration','employee_profile','analytics','planning','staff_admin','photos'] as $m)require __DIR__.'/../src/'.$m.'.php';
+foreach(['bootstrap','clock','corrections','terminal','schedules','leave','time_bank','reports','portal','projects','integration','employee_profile','analytics','planning','staff_admin','photos','location'] as $m)require __DIR__.'/../src/'.$m.'.php';
 if(getenv('FP360_CI')!=='1'||db()->query('SELECT DATABASE()')->fetchColumn()!=='fp360_ci')throw new RuntimeException('Disposable CI database required');
 function check(bool $ok,string $label):void{if(!$ok)throw new RuntimeException($label);echo "OK: $label\n";}
 function reject(callable $fn,string $label):void{try{$fn();}catch(DomainException $e){echo "OK: $label\n";return;}throw new RuntimeException($label);}
@@ -102,4 +102,19 @@ reject(fn()=>photo_read($c1,$admin,$u2),'foreign tenant photo denied');
 reject(fn()=>photo_save($c1,$u1,$u1,$raw),'employee upload denied');
 photo_remove($c1,$admin,$u1);
 check(photo_read($c1,$u1,$u1)===null,'photo removed');
+$wid=(int)db()->query("SELECT COALESCE(MAX(id),0) FROM workplaces")->fetchColumn();
+query("INSERT INTO workplaces(company_id,name) VALUES(?,'CI location')",[$c1]);$wid=(int)db()->lastInsertId();
+profile_update_professional($c1,$admin,$u1,['code'=>'CI-EDIT','department'=>'Contabilidad','workplace'=>$wid]);
+geo_policy($c1,$admin,['workplace'=>$wid,'enabled'=>'1','lat'=>'28.1','lon'=>'-15.4','radius'=>'150']);
+clock_record($c1,$u1,'entry',bin2hex(random_bytes(16)),'',['latitude'=>'28.1','longitude'=>'-15.4','accuracy'=>'10']);
+check(query('SELECT status FROM clock_location ORDER BY event_id DESC LIMIT 1')->fetchColumn()==='inside','location inside');
+clock_record($c1,$u1,'exit',bin2hex(random_bytes(16)));
+check(query('SELECT status FROM clock_location ORDER BY event_id DESC LIMIT 1')->fetchColumn()==='unavailable','missing location preserved');
+geo_remote_policy($c1,$admin,$u1,true);
+clock_record($c1,$u1,'entry',bin2hex(random_bytes(16)),'',['remote'=>'1']);
+check(query('SELECT status FROM clock_location ORDER BY event_id DESC LIMIT 1')->fetchColumn()==='remote','remote declaration');
+clock_record($c1,$u1,'exit',bin2hex(random_bytes(16)),'',['remote'=>'1']);
+geo_policy($c1,$admin,['workplace'=>$wid]);
+geo_remote_policy($c1,$admin,$u1,false);
+reject(fn()=>clock_record($c1,$u1,'entry',bin2hex(random_bytes(16)),'',['remote'=>'1']),'unauthorised remote denied');
 echo "MariaDB integration checks completed\n";
