@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 // Only against a disposable, empty database explicitly named fp360_ci.
-foreach(['bootstrap','clock','corrections','terminal','schedules','leave','time_bank','reports','portal','projects','integration','employee_profile','analytics','planning','staff_admin','photos','location','staff_xlsx','report_xlsx'] as $m)require __DIR__.'/../src/'.$m.'.php';
+foreach(['bootstrap','clock','corrections','terminal','schedules','leave','time_bank','reports','portal','projects','integration','employee_profile','analytics','planning','staff_admin','photos','location','staff_xlsx','report_xlsx','brand_logo'] as $m)require __DIR__.'/../src/'.$m.'.php';
 if(getenv('FP360_CI')!=='1'||db()->query('SELECT DATABASE()')->fetchColumn()!=='fp360_ci')throw new RuntimeException('Disposable CI database required');
 function check(bool $ok,string $label):void{if(!$ok)throw new RuntimeException($label);echo "OK: $label\n";}
 function reject(callable $fn,string $label):void{try{$fn();}catch(DomainException $e){echo "OK: $label\n";return;}throw new RuntimeException($label);}
@@ -130,4 +130,10 @@ try{
     $z->addFromString('xl/worksheets/sheet1.xml',str_replace('<c r="A2" t="inlineStr"><is><t xml:space="preserve">Demo</t></is></c>','<c r="A2"><f>1+1</f><v>2</v></c>',$xml));$z->close();
     reject(fn()=>staff_xlsx_csv($tmp),'formula rejected');
 }finally{unlink($tmp);}
+brand_logo_save($c1,$admin,$raw);
+check(brand_logo_exists($c1)&&!brand_logo_exists($c2),'brand logo isolated');
+check(brand_logo_read($c1,$u1)===$normalized,'company logo visible to own employee');
+reject(fn()=>brand_logo_read($c1,$u2),'foreign logo denied');
+reject(fn()=>brand_logo_save($c1,$u1,$raw),'employee logo upload denied');
+brand_logo_remove($c1,$admin);check(!brand_logo_exists($c1),'logo removed');
 echo "MariaDB integration checks completed\n";
