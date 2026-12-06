@@ -31,3 +31,6 @@ jobs:
 
       - name: Report logic and XLSX
         run: php tests/reports_test.php
+
+      - name: Portal access and PDF checks
+        run: php tests/portal_test.php
