@@ -8,7 +8,7 @@ function report_period(string $from,string $to):array {
 function report_access_check(int $cid,int $uid,string $from,string $to):array {
     report_period($from,$to);
     $m=current_membership($uid,$cid);
-    if(!$m||!in_array($m['role'],['company_admin','hr','employee','auditor'],true))throw new DomainException('Acceso no autorizado.');
+    if(!$m||!in_array($m['role'],['company_admin','hr','employee','auditor','advisor'],true))throw new DomainException('Acceso no autorizado.');
     if($m['role']==='auditor'){
         $g=query('SELECT range_start,range_end FROM report_access WHERE company_id=? AND user_id=? AND valid_until>UTC_TIMESTAMP()',[$cid,$uid])->fetch();
         if(!$g||$from<$g['range_start']||$to>$g['range_end'])throw new DomainException('Acceso temporal caducado o periodo no autorizado.');
