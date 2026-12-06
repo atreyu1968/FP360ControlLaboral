@@ -24,7 +24,7 @@ unset confirm
 trap 'echo "Instalación interrumpida. Revise el error; no se ha habilitado deliberadamente el sitio hasta completar los pasos." >&2; systemctl stop apache2 2>/dev/null || true' ERR
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
-apt-get install -y --no-install-recommends git curl ca-certificates apache2 mariadb-server mariadb-client php8.3 libapache2-mod-php8.3 php8.3-cli php8.3-mysql php8.3-mbstring php8.3-zip php8.3-xml qrencode openssl
+apt-get install -y --no-install-recommends git curl ca-certificates apache2 mariadb-server mariadb-client php8.3 libapache2-mod-php8.3 php8.3-cli php8.3-mysql php8.3-mbstring php8.3-zip php8.3-xml php8.3-gd qrencode openssl
 systemctl stop apache2
 systemctl enable --now mariadb
 git clone --branch main --single-branch https://github.com/atreyu1968/FP360ControlLaboral.git "$APP"
