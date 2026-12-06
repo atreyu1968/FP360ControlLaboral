@@ -18,7 +18,7 @@ $requests=$mine?query('SELECT c.*,u.name FROM clock_corrections c JOIN users u O
 <button>Enviar solicitud</button></form></section>
 <script src="/assets/corrections.js" defer></script>
 <?php endif;?>
-<section class="panel"><div class="clock-heading"><div><h2><?= $mine?'Mis solicitudes':'Incidencias de registro horario' ?></h2><p><?= $mine?'Consulta el estado de tus solicitudes.':'Revisa las solicitudes de la plantilla y documenta cada decisión.' ?></p></div><span class="clock-status paused"><?=count(array_filter($requests,fn($r)=>$r['status']==='pending'))?> pendientes en este listado</span></div>
+<section class="panel" id="incidencias-list"><div class="clock-heading"><div><h2><?= $mine?'Mis solicitudes':'Incidencias de registro horario' ?></h2><p><?= $mine?'Consulta el estado de tus solicitudes.':'Revisa las solicitudes de la plantilla y documenta cada decisión.' ?></p></div><span class="clock-status paused"><?=count(array_filter($requests,fn($r)=>$r['status']==='pending'))?> pendientes en este listado</span></div>
 <?php if(!$requests):?><p>No hay solicitudes.</p><?php endif;?>
 <?php foreach($requests as $r):?>
 <article class="incident"><div class="clock-heading"><strong>#<?=h($r['id'])?> · <?=h($ops[$r['operation']])?><?=!$mine?' · '.h($r['name']):''?></strong><span class="clock-status <?=h(match($r['status']){'approved'=>'working','pending'=>'paused',default=>'out'})?>"><?=h($statuses[$r['status']])?></span></div>
