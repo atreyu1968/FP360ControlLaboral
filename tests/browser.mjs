@@ -15,6 +15,7 @@ async function context(email){
  await page.locator('input[name=email]').fill(email);
  await page.locator('input[name=password]').fill(password);
  await page.getByRole('button',{name:'Iniciar sesión'}).click();
+ await page.locator('nav a[href="#empresa"]').click();
  await page.locator('#empresa select').selectOption({label:'Demo A'});
  await page.locator('#empresa button').click();
  return {ctx,page};
@@ -30,7 +31,7 @@ try{
  await link.click();await admin.getByRole('heading',{name:'Datos profesionales'}).waitFor();
  const upload=form(admin,'photo_upload');
  // 1x1 PNG generated from a known fixture.
- const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aLuoAAAAASUVORK5CYII=','base64');
+ const png=await fs.readFile('/tmp/fp360-ci-photo.png');
  await upload.locator('input[type=file]').setInputFiles({name:'demo.png',mimeType:'image/png',buffer:png});
  await upload.getByRole('button').click();
  await admin.locator('.profile-heading .employee-avatar img').waitFor();
