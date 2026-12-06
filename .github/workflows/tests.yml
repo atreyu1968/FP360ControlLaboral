@@ -22,3 +22,6 @@ jobs:
 
       - name: Schedule logic
         run: php tests/schedules_test.php
+
+      - name: Leave logic
+        run: php tests/leave_test.php
