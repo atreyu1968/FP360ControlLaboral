@@ -44,7 +44,8 @@ function clock_record(int $company,int $uid,string $kind,string $request): void 
             if ($old['kind']!==$kind) throw new DomainException('Solicitud ya utilizada.');
             db()->commit(); return;
         }
-        $last=query('SELECT kind FROM clock_events WHERE company_id=? AND user_id=? ORDER BY id DESC LIMIT 1',[$company,$uid])->fetch();
+        $history=effective_history($company,$uid);
+        $last=$history ? $history[count($history)-1] : null;
         clock_next(clock_state($last['kind']??null),$kind);
         query('INSERT INTO clock_events(company_id,user_id,kind,recorded_at,request_id) VALUES(?,?,?,UTC_TIMESTAMP(6),?)',[$company,$uid,$kind,$request]);
         audit($company,$uid,'clock.'.$kind,['event_id'=>(int)db()->lastInsertId()]);
