@@ -33,7 +33,7 @@ try{
  // 1x1 PNG generated from a known fixture.
  const png=await fs.readFile('/tmp/fp360-ci-photo.png');
  await upload.locator('input[type=file]').setInputFiles({name:'demo.png',mimeType:'image/png',buffer:png});
- await upload.getByRole('button').click();
+ await upload.getByRole('button',{name:'Guardar fotografía',exact:true}).click();
  await admin.locator('.profile-heading .employee-avatar img').waitFor();
  const src=await admin.locator('.profile-heading img').getAttribute('src');
  assert.equal((await admin.request.get(base+src)).status(),200);
@@ -71,7 +71,7 @@ try{
  assert.equal((await emp.request.get(base+'/employee.php?id=999999')).status(),403);
  assert.equal((await emp.request.get(base+'/photo.php?company=999999&id=1')).status(),404);
  assert.equal((await emp.request.post(base+'/reports.php',{form:{format:'xlsx'}})).status(),403);
- await admin.goto(base+profileURL);await form(admin,'photo_remove').locator('input[name=confirm]').check();await form(admin,'photo_remove').getByRole('button').click();
+ await admin.goto(base+profileURL);await form(admin,'photo_remove').locator('input[name=confirm]').check();await form(admin,'photo_remove').getByRole('button',{name:'Eliminar fotografía',exact:true}).click();
  assert.equal((await admin.request.get(base+src)).status(),404);
  assert.deepEqual(errors,[]);
  await adminCtx.close();await employeeCtx.close();
