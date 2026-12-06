@@ -43,3 +43,6 @@ Se crean dos empleados ficticios, una empresa, horarios, fichajes históricos, s
 
 ## Verificación
 El menú Organización > Estado del sistema muestra dependencias y migraciones, sin secretos. GitHub Actions incluye pruebas unitarias, sintaxis Bash/PHP y una base de datos MariaDB desechable con pruebas de aislamiento, fichajes, vacaciones, proyectos, API, mensajes e informes. No equivale a una ejecución completa del instalador, actualización o restauración en un LXC real. Pendientes: prueba extremo a extremo HTTP, copias/restauración real, seguridad, concurrencia, rendimiento, requisitos laborales y protección de datos.
+
+## Correo mediante Resend
+El instalador y el actualizador incorporan el temporizador de cola Resend. Configure y pruebe desde Organización > Correo · Resend, conforme a [la guía](resend.md). Las copias restauradas mantienen el envío desactivado hasta revisión. Guarde de forma segura el secreto de servidor necesario para descifrar la clave API.
