@@ -28,3 +28,6 @@ jobs:
 
       - name: Time bank logic
         run: php tests/time_bank_test.php
+
+      - name: Report logic and XLSX
+        run: php tests/reports_test.php
