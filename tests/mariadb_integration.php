@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 // Only against a disposable, empty database explicitly named fp360_ci.
-foreach(['bootstrap','clock','corrections','terminal','schedules','leave','time_bank','reports','portal','projects','integration','employee_profile','analytics','planning','staff_admin','photos','location','staff_xlsx','report_xlsx','brand_logo','notification_mail','advisor'] as $m)require __DIR__.'/../src/'.$m.'.php';
+foreach(['bootstrap','clock','corrections','terminal','schedules','leave','time_bank','reports','portal','projects','integration','employee_profile','analytics','planning','staff_admin','photos','location','staff_xlsx','report_xlsx','brand_logo','notification_mail','advisor','resend'] as $m)require __DIR__.'/../src/'.$m.'.php';
 if(getenv('FP360_CI')!=='1'||db()->query('SELECT DATABASE()')->fetchColumn()!=='fp360_ci')throw new RuntimeException('Disposable CI database required');
 function check(bool $ok,string $label):void{if(!$ok)throw new RuntimeException($label);echo "OK: $label\n";}
 function reject(callable $fn,string $label):void{try{$fn();}catch(DomainException $e){echo "OK: $label\n";return;}throw new RuntimeException($label);}
@@ -158,4 +158,20 @@ advisor_grant($c2,$admin,['mode'=>'existing','email'=>'advisor@example.invalid']
 check(current_membership($ad,$c2)['role']==='advisor','advisor second delegation');
 advisor_revoke($c1,$admin,$ad);
 check(current_membership($ad,$c1)===null&&current_membership($ad,$c2)!==null,'advisor selective revocation');
+$fake='re_fake_ci_not_a_real_key_123456';
+reject(fn()=>resend_save($u1,['sender_name'=>'Demo','sender_email'=>'sender@example.invalid','api_key'=>$fake]),'employee cannot configure Resend');
+reject(fn()=>resend_save($admin,['sender_name'=>'Demo','sender_email'=>'sender@example.invalid','api_key'=>$fake]),'company admin cannot configure global Resend');
+query('UPDATE users SET platform_admin=1 WHERE id=?',[$admin]);
+resend_save($admin,['sender_name'=>'FP360 Demo','sender_email'=>'sender@example.invalid','api_key'=>$fake]);
+$cfg=resend_config();check($cfg!==null&&!$cfg['enabled'],'Resend disabled by default');
+check(!str_contains($cfg['encrypted_key'],$fake)&&resend_unseal($cfg['encrypted_key'])===$fake,'API key encrypted and recoverable');
+resend_save($admin,['sender_name'=>'FP360 Demo','sender_email'=>'sender@example.invalid','api_key'=>'','enabled'=>'1']);
+check(resend_unseal(resend_config()['encrypted_key'])===$fake,'blank key preserves stored key');
+resend_disable($admin);check(!resend_config()['enabled'],'sending disabled');
+check(resend_result(200,'{"id":"demo-id"}')['state']==='accepted','Resend response accepted');
+check(resend_result(401,'{}')['state']==='failed','Resend auth rejection');
+check(resend_result(0,'')['state']==='sending','ambiguous network outcome');
+check(resend_result(429,'{}')['state']==='sending','rate limit not blindly retried');
+$bad=base64_decode($cfg['encrypted_key']);$bad[15]=chr(ord($bad[15])^1);
+reject(fn()=>resend_unseal(base64_encode($bad)),'tampered secret rejected');
 echo "MariaDB integration checks completed\n";
