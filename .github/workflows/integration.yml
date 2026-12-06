@@ -1,0 +1,29 @@
+name: MariaDB integration
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Shell syntax
+        run: for f in scripts/*.sh; do bash -n "$f"; done
+      - name: Install MariaDB and PHP driver
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mariadb-server php8.3-mysql php8.3-mbstring php8.3-zip qrencode
+          sudo systemctl start mariadb
+      - name: Apply migrations and create restricted application account
+        run: |
+          sudo mariadb -e "CREATE DATABASE fp360_ci CHARACTER SET utf8mb4; CREATE USER 'fp360_ci'@'localhost' IDENTIFIED BY 'disposable-ci-password'; GRANT SELECT, INSERT, UPDATE, DELETE ON fp360_ci.* TO 'fp360_ci'@'localhost';"
+          for f in database/migrations/*.sql; do sudo mariadb fp360_ci < "$f"; done
+      - name: Integration checks
+        env:
+          FP360_CI: '1'
+          FP360_DSN: 'mysql:host=localhost;dbname=fp360_ci;charset=utf8mb4'
+          FP360_DB_USER: fp360_ci
+          FP360_DB_PASSWORD: disposable-ci-password
+        run: php tests/mariadb_integration.php
