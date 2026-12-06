@@ -34,7 +34,7 @@ function correction_apply(array $original,array $approved): array {
     return $events;
 }
 function correction_history(int $cid,int $uid): array {
-    $original=query('SELECT id,kind,recorded_at FROM clock_events WHERE company_id=? AND user_id=? ORDER BY id',[$cid,$uid])->fetchAll();
+    $original=query('SELECT ce.id,ce.kind,ce.recorded_at,ce.channel,cl.status AS location_status,cl.distance_m,cl.accuracy_m FROM clock_events ce LEFT JOIN clock_location cl ON cl.event_id=ce.id WHERE ce.company_id=? AND ce.user_id=? ORDER BY ce.id',[$cid,$uid])->fetchAll();
     $approved=query("SELECT * FROM clock_corrections WHERE company_id=? AND user_id=? AND status='approved' ORDER BY decided_at,id",[$cid,$uid])->fetchAll();
     return [$original,$approved];
 }
