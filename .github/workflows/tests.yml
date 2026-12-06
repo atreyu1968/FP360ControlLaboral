@@ -34,3 +34,6 @@ jobs:
 
       - name: Portal access and PDF checks
         run: php tests/portal_test.php
+
+      - name: Project and integration logic
+        run: php tests/projects_test.php
