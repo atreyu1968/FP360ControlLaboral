@@ -8,6 +8,10 @@ old=$(git -C "$APP" rev-parse HEAD)
 new=$(git -C "$APP" rev-parse origin/main)
 [[ "$old" != "$new" ]] || { echo "Ya está actualizado."; exit 0; }
 git -C "$APP" merge-base --is-ancestor "$old" "$new" || { echo "Historial divergente; actualización cancelada."; exit 1; }
+if ! php8.3 -m | grep -Fx gd >/dev/null; then
+  apt-get update
+  apt-get install -y --no-install-recommends php8.3-gd
+fi
 systemctl stop apache2
 trap 'echo "Actualización fallida. Apache permanece detenido. Revise la copia y el procedimiento de recuperación." >&2; systemctl stop apache2 || true' ERR
 backup_stopped
