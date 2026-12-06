@@ -2,7 +2,7 @@
 
 Sistema multiempresa de registro horario y gestión laboral, autohospedado, con una modalidad didáctica para Formación Profesional.
 
-**Estado:** versión 0.9.3-dev. Código inicial de autenticación, multiempresa, fichajes, rectificaciones, terminal QR, planificación semanal y gestión de vacaciones y permisos. Incluye instalador para Ubuntu 24.04 LTS y pruebas iniciales de integración MariaDB. No es todavía un producto validado para producción.
+**Estado:** versión 0.9.4-dev. Código inicial de autenticación, multiempresa, fichajes, rectificaciones, terminal QR, planificación semanal y gestión de vacaciones y permisos. Incluye instalador para Ubuntu 24.04 LTS y pruebas iniciales de integración MariaDB. No es todavía un producto validado para producción.
 
 ## Objetivos
 - Registro de entrada, salida, pausas e incidencias mediante navegador, PWA y terminal QR.
@@ -31,6 +31,8 @@ Navegación por pantallas con menú lateral plegable, panel de inicio con indica
 La ficha individual de trabajador ofrece siete pestañas de consulta y acceso a sus informes y documentos. El centro de notificaciones reúne recuentos de trámites y accesos directos. No incluye notificaciones push ni correo.
 
 El panel de dirección incluye indicadores filtrados por centro y departamento, evolución diaria, presencia actual y puntualidad en jornadas comparables. Los datos se calculan para la plantilla actualmente activa; las jornadas sin fichaje no se clasifican automáticamente como absentismo.
+
+La planificación anual muestra el calendario individual por colores y permite generar ciclos de hasta 28 días, con un máximo de 366 días por intervalo y 10.000 asignaciones por operación. La rotación no modifica días anteriores a hoy y comprueba solapamientos nocturnos con las asignaciones adyacentes. La edición profesional modifica código, departamento y centro dentro de la empresa activa, sin cambiar la identidad global de la cuenta.
 
 ## Desarrollo
 - [Arquitectura y requisitos](docs/arquitectura.md)
