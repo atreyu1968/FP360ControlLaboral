@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require __DIR__.'/../src/bootstrap.php';
 require __DIR__.'/../src/clock.php';
+require __DIR__.'/../src/corrections.php';
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
@@ -43,6 +44,14 @@ try {
             }
             if ($action==='clock' && $tenant && $role==='employee') {
                 clock_record((int)$tenant['id'],$uid,(string)($_POST['kind']??''),(string)($_POST['request_id']??''));
+                redirect_home();
+            }
+            if ($action==='correction_request' && $tenant && $role==='employee') {
+                correction_request((int)$tenant['id'],$uid,$tenant['timezone'],$_POST);
+                redirect_home();
+            }
+            if ($action==='correction_decide' && $tenant && can_manage_people($role)) {
+                correction_decide((int)$tenant['id'],$uid,(int)($_POST['id']??0),(string)($_POST['decision']??''),(string)($_POST['reason']??''));
                 redirect_home();
             }
             if ($action==='create_company' && $user['platform_admin']) {
@@ -105,7 +114,7 @@ try {
 }
 ?>
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FP360 Control Laboral</title><link rel="stylesheet" href="/assets/style.css"><link rel="stylesheet" href="/assets/clock.css"></head>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FP360 Control Laboral</title><link rel="stylesheet" href="/assets/style.css"><link rel="stylesheet" href="/assets/clock.css"><link rel="stylesheet" href="/assets/corrections.css"></head>
 <body><header><div class="brand"><span class="logo">FP</span><div><strong>FP360 Control Laboral</strong><small>Registro horario y gestión laboral</small></div></div>
 <?php if($user): ?><form method="post"><?=csrf_field()?><input type="hidden" name="action" value="logout"><button class="secondary">Cerrar sesión</button></form><?php endif; ?></header>
 <main>
@@ -113,7 +122,7 @@ try {
 <?php if(!$user): ?>
 <section class="panel login"><h1>Acceso a la plataforma</h1><p>Introduzca sus credenciales corporativas.</p><form method="post"><?=csrf_field()?><input type="hidden" name="action" value="login"><label>Correo electrónico<input type="email" name="email" required autocomplete="username"></label><label>Contraseña<input type="password" name="password" required autocomplete="current-password"></label><button>Iniciar sesión</button></form></section>
 <?php else: ?>
-<div class="intro"><h1>Bienvenido, <?=h($user['name'])?></h1><p>Versión 0.2.0-dev · Entorno de desarrollo</p></div>
+<div class="intro"><h1>Bienvenido, <?=h($user['name'])?></h1><p>Versión 0.2.1-dev · Entorno de desarrollo</p></div>
 <section class="panel"><h2>Empresa activa</h2><form method="post" class="inline"><?=csrf_field()?><input type="hidden" name="action" value="select_company"><label>Empresa<select name="company" required><option value="">Seleccionar</option><?php foreach($companies as $c): ?><option value="<?=h($c['id'])?>" <?=($tenant && (int)$tenant['id']===(int)$c['id'])?'selected':''?>><?=h($c['name'])?></option><?php endforeach;?></select></label><button>Acceder</button></form><?php if($tenant): ?><p>Rol: <?=h($role)?> · Zona: <?=h($tenant['timezone'])?></p><?php endif;?></section>
 <?php if($user['platform_admin']): ?>
 <section class="panel"><h2>Nueva empresa</h2><form method="post" class="inline"><?=csrf_field()?><input type="hidden" name="action" value="create_company"><label>Denominación<input name="name" required maxlength="180"></label><label>Zona horaria<select name="timezone"><option>Atlantic/Canary</option><option>Europe/Madrid</option><option>UTC</option></select></label><button>Crear empresa</button></form></section>
@@ -129,5 +138,6 @@ try {
 <?php endif; ?>
 <?php if($tenant && can_manage_people($role)) require __DIR__.'/../src/views/attendance.php'; ?>
 <?php if($tenant && $role==='employee') require __DIR__.'/../src/views/employee-clock.php'; ?>
+<?php if($tenant && ($role==='employee'||can_manage_people($role))) require __DIR__.'/../src/views/corrections.php'; ?>
 <?php endif; ?>
 </main><footer>FP360 Control Laboral · Prototipo de desarrollo. No utilizar datos reales.</footer></body></html>
