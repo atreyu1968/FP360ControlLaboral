@@ -2,7 +2,7 @@
 
 Sistema multiempresa de registro horario y gestión laboral, autohospedado, con una modalidad didáctica para Formación Profesional.
 
-**Estado:** versión 0.8.0-dev. Código inicial de autenticación, multiempresa, fichajes, rectificaciones, terminal QR, planificación semanal y gestión de vacaciones y permisos. No es todavía un producto validado para producción.
+**Estado:** versión 0.9.0-dev. Código inicial de autenticación, multiempresa, fichajes, rectificaciones, terminal QR, planificación semanal y gestión de vacaciones y permisos. Incluye instalador para Ubuntu 24.04 LTS y pruebas iniciales de integración MariaDB. No es todavía un producto validado para producción.
 
 ## Objetivos
 - Registro de entrada, salida, pausas e incidencias mediante navegador, PWA y terminal QR.
@@ -19,6 +19,10 @@ PHP 8.3+, MariaDB, HTML/CSS/JavaScript, PWA, API REST. Aislamiento por empresa, 
 Los registros originales serán inmutables para usuarios ordinarios; las correcciones serán eventos adicionales con motivo, autor y fecha. El servidor asignará la hora de recepción en UTC y presentará la zona horaria del centro. Se diferenciarán la hora declarada y la hora recibida. No se almacenarán credenciales ni datos de trabajadores en GitHub. Geolocalización opcional, limitada al fichaje y sometida a evaluación de necesidad y proporcionalidad. No se contempla biometría en la primera versión.
 
 La normativa aplicable y la seguridad deberán revisarse antes de cualquier puesta en producción. La conservación de registros se diseñará para cumplir los plazos legales aplicables.
+
+## Instalación de pruebas
+
+Siga la [guía de instalación y mantenimiento](docs/instalacion.md) en un contenedor Ubuntu 24.04 LTS dedicado. No utilice datos reales.
 
 ## Desarrollo
 - [Arquitectura y requisitos](docs/arquitectura.md)
