@@ -27,3 +27,33 @@ jobs:
           FP360_DB_USER: fp360_ci
           FP360_DB_PASSWORD: disposable-ci-password
         run: php8.3 tests/mariadb_integration.php
+
+      - name: Install browser test dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Start disposable HTTP application
+        env:
+          FP360_DSN: 'mysql:host=localhost;dbname=fp360_ci;charset=utf8mb4'
+          FP360_DB_USER: fp360_ci
+          FP360_DB_PASSWORD: disposable-ci-password
+          FP360_DEV_HTTP: '1'
+          FP360_DOCUMENT_ROOT: /tmp/fp360-ci-documents
+          FP360_PUBLIC_ORIGIN: 'https://fp360.example.invalid'
+          FP360_TERMINAL_SECRET: 'ci-only-secret-not-for-production-123456'
+        run: |
+          mkdir -m 700 /tmp/fp360-ci-documents
+          php8.3 -r '$i=imagecreatetruecolor(400,400); imagefill($i,0,0,imagecolorallocate($i,30,110,160)); imagepng($i,"/tmp/fp360-ci-photo.png");'
+          php8.3 -S 127.0.0.1:8080 -t public > /tmp/fp360-http.log 2>&1 &
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8080/ >/dev/null && exit 0; sleep 1; done
+          exit 1
+      - name: Browser end-to-end checks
+        run: node tests/browser.mjs
+      - name: Upload browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-evidence
+          path: |
+            test-results/
+            /tmp/fp360-http.log
