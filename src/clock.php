@@ -1,0 +1,69 @@
+<?php
+declare(strict_types=1);
+function clock_next(string $state,string $kind): string {
+    return match ($state.':'.$kind) {
+        'out:entry','paused:resume'=>'working',
+        'working:pause'=>'paused',
+        'working:exit','paused:exit'=>'out',
+        default=>throw new DomainException('Movimiento incompatible con el estado actual.'),
+    };
+}
+function clock_state(?string $last): string {
+    return match($last) {'entry','resume'=>'working','pause'=>'paused',default=>'out'};
+}
+function clock_summary(array $events, int $now, int $from=0): array {
+    $state='out'; $start=null; $work=0; $pause=0;
+    foreach ($events as $e) {
+        $at=(new DateTimeImmutable($e['recorded_at'],new DateTimeZone('UTC')))->getTimestamp();
+        if ($at>$now) break;
+        if ($start!==null) {
+            $delta=max(0,$at-max($start,$from));
+            if ($state==='working') $work+=$delta;
+            if ($state==='paused') $pause+=$delta;
+        }
+        $state=clock_next($state,$e['kind']); $start=$at;
+    }
+    if ($start!==null) {
+        $delta=max(0,$now-max($start,$from));
+        if ($state==='working') $work+=$delta;
+        if ($state==='paused') $pause+=$delta;
+    }
+    return ['state'=>$state,'work'=>$work,'pause'=>$pause];
+}
+function clock_duration(int $seconds): string {
+    return sprintf('%02d:%02d',intdiv($seconds,3600),intdiv($seconds%3600,60));
+}
+function clock_record(int $company,int $uid,string $kind,string $request): void {
+    if (!preg_match('/^[a-f0-9]{32}$/D',$request)) throw new DomainException('Identificador no válido.');
+    db()->beginTransaction();
+    try {
+        $person=query('SELECT e.user_id FROM employees e JOIN memberships m ON m.company_id=e.company_id AND m.user_id=e.user_id JOIN users u ON u.id=e.user_id JOIN companies c ON c.id=e.company_id WHERE e.company_id=? AND e.user_id=? AND m.active=1 AND m.role=\'employee\' AND u.active=1 AND c.active=1 FOR UPDATE',[$company,$uid])->fetch();
+        if (!$person) throw new DomainException('Empleado no autorizado.');
+        $old=query('SELECT kind FROM clock_events WHERE company_id=? AND user_id=? AND request_id=?',[$company,$uid,$request])->fetch();
+        if ($old) {
+            if ($old['kind']!==$kind) throw new DomainException('Solicitud ya utilizada.');
+            db()->commit(); return;
+        }
+        $last=query('SELECT kind FROM clock_events WHERE company_id=? AND user_id=? ORDER BY id DESC LIMIT 1',[$company,$uid])->fetch();
+        clock_next(clock_state($last['kind']??null),$kind);
+        query('INSERT INTO clock_events(company_id,user_id,kind,recorded_at,request_id) VALUES(?,?,?,UTC_TIMESTAMP(6),?)',[$company,$uid,$kind,$request]);
+        audit($company,$uid,'clock.'.$kind,['event_id'=>(int)db()->lastInsertId()]);
+        db()->commit();
+    } catch(Throwable $e) { if(db()->inTransaction()) db()->rollBack(); throw $e; }
+}
+function clock_today(int $company,int $uid,string $timezone): array {
+    $tz=new DateTimeZone($timezone);
+    $from=(new DateTimeImmutable('today',$tz))->setTimezone(new DateTimeZone('UTC'));
+    $cut=$from->format('Y-m-d H:i:s');
+    $previous=query('SELECT kind,recorded_at FROM clock_events WHERE company_id=? AND user_id=? AND recorded_at<? ORDER BY id DESC LIMIT 1',[$company,$uid,$cut])->fetch();
+    $events=query('SELECT kind,recorded_at FROM clock_events WHERE company_id=? AND user_id=? AND recorded_at>=? ORDER BY id',[$company,$uid,$cut])->fetchAll();
+    // A prior event establishes the state at midnight without replaying the complete history.
+    $history=$events;
+    if ($previous && clock_state($previous['kind'])!=='out') {
+        $synthetic=['kind'=>'entry','recorded_at'=>$cut];
+        $prefix=[$synthetic];
+        if(clock_state($previous['kind'])==='paused') $prefix[]=['kind'=>'pause','recorded_at'=>$cut];
+        $history=array_merge($prefix,$events);
+    }
+    return clock_summary($history,time(),$from->getTimestamp())+['events'=>$events];
+}
