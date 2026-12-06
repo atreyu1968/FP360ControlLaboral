@@ -14,7 +14,7 @@ function notification_content(string $origin):array{
 function notification_claim():?array{
     db()->beginTransaction();
     try{
-        $r=query("SELECT id,company_id,user_id FROM notification_mail WHERE state='pending' ORDER BY id LIMIT 1 FOR UPDATE")->fetch();
+        $r=query("SELECT id,company_id,user_id,created_at FROM notification_mail WHERE state='pending' ORDER BY id LIMIT 1 FOR UPDATE")->fetch();
         if(!$r){db()->commit();return null;}
         query("UPDATE notification_mail SET state='sending',attempted_at=UTC_TIMESTAMP(6) WHERE id=?",[$r['id']]);db()->commit();return $r;
     }catch(Throwable $e){if(db()->inTransaction())db()->rollBack();throw $e;}
