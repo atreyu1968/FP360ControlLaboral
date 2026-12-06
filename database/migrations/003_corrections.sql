@@ -1,0 +1,20 @@
+CREATE TABLE IF NOT EXISTS clock_corrections (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ company_id BIGINT UNSIGNED NOT NULL,
+ user_id BIGINT UNSIGNED NOT NULL,
+ operation ENUM('insert','replace','remove') NOT NULL,
+ target_id BIGINT UNSIGNED NULL,
+ proposed_kind ENUM('entry','pause','resume','exit') NULL,
+ proposed_at DATETIME(6) NULL,
+ reason VARCHAR(1000) NOT NULL,
+ status ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending',
+ requested_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+ decided_by BIGINT UNSIGNED NULL,
+ decided_at DATETIME(6) NULL,
+ decision_reason VARCHAR(1000) NULL,
+ FOREIGN KEY(company_id,user_id) REFERENCES employees(company_id,user_id),
+ FOREIGN KEY(target_id) REFERENCES clock_events(id),
+ FOREIGN KEY(decided_by) REFERENCES users(id),
+ INDEX(company_id,status,id),
+ INDEX(company_id,user_id,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
