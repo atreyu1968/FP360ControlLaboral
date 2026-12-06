@@ -2,7 +2,7 @@
 
 Sistema multiempresa de registro horario y gestión laboral, autohospedado, con una modalidad didáctica para Formación Profesional.
 
-**Estado:** versión 0.3.0-dev. Código inicial de autenticación, multiempresa, fichajes, rectificaciones y terminal QR. No es todavía un producto validado para producción.
+**Estado:** versión 0.4.0-dev. Código inicial de autenticación, multiempresa, fichajes, rectificaciones, terminal QR y planificación semanal. No es todavía un producto validado para producción.
 
 ## Objetivos
 - Registro de entrada, salida, pausas e incidencias mediante navegador, PWA y terminal QR.
@@ -25,5 +25,6 @@ La normativa aplicable y la seguridad deberán revisarse antes de cualquier pues
 - [Plan de desarrollo](docs/hoja-de-ruta.md)
 - [Registro horario](docs/registro-horario.md)
 - [Terminales QR y PWA](docs/terminal-pwa.md)
+- [Horarios y cuadrantes](docs/horarios.md)
 
 El proyecto se desarrolla con código e identidad visual propios. No incluye código ni recursos propietarios de terceros. No se concede una licencia de reutilización mediante este README.
