@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 // Only against a disposable, empty database explicitly named fp360_ci.
-foreach(['bootstrap','clock','corrections','terminal','schedules','leave','time_bank','reports','portal','projects','integration','employee_profile','analytics'] as $m)require __DIR__.'/../src/'.$m.'.php';
+foreach(['bootstrap','clock','corrections','terminal','schedules','leave','time_bank','reports','portal','projects','integration','employee_profile','analytics','planning'] as $m)require __DIR__.'/../src/'.$m.'.php';
 if(getenv('FP360_CI')!=='1'||db()->query('SELECT DATABASE()')->fetchColumn()!=='fp360_ci')throw new RuntimeException('Disposable CI database required');
 function check(bool $ok,string $label):void{if(!$ok)throw new RuntimeException($label);echo "OK: $label\n";}
 function reject(callable $fn,string $label):void{try{$fn();}catch(DomainException $e){echo "OK: $label\n";return;}throw new RuntimeException($label);}
@@ -54,4 +54,23 @@ check(array_sum($stats['presence'])===1,'analytics presence partition');
 check(analytics_build($c1,$admin,$statMonth,0,'Not assigned')['staff']===0,'analytics department filter');
 reject(fn()=>analytics_build($c1,$u1,$statMonth),'employee analytics denied');
 reject(fn()=>analytics_build($c2,$admin,$statMonth),'foreign analytics denied');
+$future=shift_date($today)->modify('+7 days')->format('Y-m-d');$futureEnd=shift_date($future)->modify('+6 days')->format('Y-m-d');
+shift_create($c1,$admin,['name'=>'CI Morning','mode'=>'fixed','start'=>'08:00','end'=>'15:00']);
+shift_create($c1,$admin,['name'=>'CI Rest','mode'=>'off']);
+$morning=(int)query("SELECT id FROM shift_templates WHERE company_id=? AND name='CI Morning'",[$c1])->fetchColumn();
+$rest=(int)query("SELECT id FROM shift_templates WHERE company_id=? AND name='CI Rest'",[$c1])->fetchColumn();
+$rot=['from'=>$future,'to'=>$futureEnd,'pattern'=>"$morning,$rest",'employees'=>[$u1]];
+check(rotation_apply($c1,$admin,$rot,$today)===7,'rotation persisted');
+check(rotation_apply($c1,$admin,$rot,$today)===0,'rotation replay no changes');
+reject(fn()=>rotation_apply($c1,$admin,array_replace($rot,['pattern'=>(string)$rest]),$today),'rotation requires overwrite');
+reject(fn()=>rotation_apply($c1,$admin,array_replace($rot,['employees'=>[$u2]]),$today),'foreign rotation denied');
+$cal=annual_calendar($c1,$u1,$u1,(int)substr($future,0,4));check($cal['days'][$future]['shift']['name']==='CI Morning','annual calendar assigned shift');
+reject(fn()=>annual_calendar($c1,$u1,$u2,(int)substr($future,0,4)),'foreign annual calendar denied');
+profile_update_professional($c1,$admin,$u1,['code'=>'CI-EDIT','department'=>'Contabilidad','workplace'=>0]);
+check(profile_load($c1,$admin,$u1)['employee_code']==='CI-EDIT','professional details saved');
+reject(fn()=>profile_update_professional($c1,$u1,$u1,['code'=>'NO','department'=>'','workplace'=>0]),'employee edit denied');
+reject(fn()=>profile_update_professional($c1,$admin,$u2,['code'=>'NO','department'=>'','workplace'=>0]),'foreign employee edit denied');
+check(rotation_dates('2028-02-28','2028-03-01',[1,2])===['2028-02-28'=>1,'2028-02-29'=>2,'2028-03-01'=>1],'leap year rotation');
+check(rotation_conflict(['mode'=>'fixed','end_min'=>1800],['mode'=>'fixed','start_min'=>300]),'night overlap detected');
+check(!rotation_conflict(['mode'=>'fixed','end_min'=>1800],['mode'=>'fixed','start_min'=>480]),'night nonoverlap');
 echo "MariaDB integration checks completed\n";
