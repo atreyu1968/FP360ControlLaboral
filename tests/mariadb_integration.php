@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 // Only against a disposable, empty database explicitly named fp360_ci.
-foreach(['bootstrap','clock','corrections','terminal','schedules','leave','time_bank','reports','portal','projects','integration','employee_profile','analytics','planning','staff_admin','photos','location','staff_xlsx','report_xlsx','brand_logo','notification_mail'] as $m)require __DIR__.'/../src/'.$m.'.php';
+foreach(['bootstrap','clock','corrections','terminal','schedules','leave','time_bank','reports','portal','projects','integration','employee_profile','analytics','planning','staff_admin','photos','location','staff_xlsx','report_xlsx','brand_logo','notification_mail','advisor'] as $m)require __DIR__.'/../src/'.$m.'.php';
 if(getenv('FP360_CI')!=='1'||db()->query('SELECT DATABASE()')->fetchColumn()!=='fp360_ci')throw new RuntimeException('Disposable CI database required');
 function check(bool $ok,string $label):void{if(!$ok)throw new RuntimeException($label);echo "OK: $label\n";}
 function reject(callable $fn,string $label):void{try{$fn();}catch(DomainException $e){echo "OK: $label\n";return;}throw new RuntimeException($label);}
@@ -145,4 +145,17 @@ $claimed=notification_claim();check($claimed!==null&&notification_destination($c
 notification_finish((int)$claimed['id'],'accepted');
 check(notification_claim()===null,'mail not sent twice');
 [$subject,$body]=notification_content('https://fp360.example.invalid');check(str_contains($body,'https://fp360.example.invalid/'),'generic mail content');
+advisor_grant($c1,$admin,['mode'=>'new','email'=>'advisor@example.invalid','name'=>'CI advisor','password'=>'Fictitious-CI-only-123!']);
+$ad=(int)query("SELECT id FROM users WHERE email='advisor@example.invalid'")->fetchColumn();
+check(current_membership($ad,$c1)['role']==='advisor','advisor grant');
+reject(fn()=>report_access_check($c2,$ad,$today,$today),'advisor foreign company denied');
+check(report_access_check($c1,$ad,$today,$today)['role']==='advisor','advisor authorized report');
+reject(fn()=>profile_load($c1,$ad,$u1),'advisor private profile denied');
+reject(fn()=>portal_document($c1,$ad,1),'advisor document denied');
+reject(fn()=>advisor_grant($c1,$admin,['mode'=>'existing','email'=>'one@example.invalid']),'advisor cannot replace employee role');
+query("INSERT INTO memberships(company_id,user_id,role) VALUES(?,?,'company_admin')",[$c2,$admin]);
+advisor_grant($c2,$admin,['mode'=>'existing','email'=>'advisor@example.invalid']);
+check(current_membership($ad,$c2)['role']==='advisor','advisor second delegation');
+advisor_revoke($c1,$admin,$ad);
+check(current_membership($ad,$c1)===null&&current_membership($ad,$c2)!==null,'advisor selective revocation');
 echo "MariaDB integration checks completed\n";
