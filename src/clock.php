@@ -33,7 +33,7 @@ function clock_summary(array $events, int $now, int $from=0): array {
 function clock_duration(int $seconds): string {
     return sprintf('%02d:%02d',intdiv($seconds,3600),intdiv($seconds%3600,60));
 }
-function clock_record(int $company,int $uid,string $kind,string $request,string $terminalToken=''): void {
+function clock_record(int $company,int $uid,string $kind,string $request,string $terminalToken='',array $location=[]): void {
     if (!preg_match('/^[a-f0-9]{32}$/D',$request)) throw new DomainException('Identificador no válido.');
     db()->beginTransaction();
     try {
@@ -44,18 +44,23 @@ function clock_record(int $company,int $uid,string $kind,string $request,string 
             if ($old['kind']!==$kind) throw new DomainException('Solicitud ya utilizada.');
             db()->commit(); return;
         }
-        $workplace=query('SELECT e.workplace_id,w.qr_required FROM employees e LEFT JOIN workplaces w ON w.company_id=e.company_id AND w.id=e.workplace_id WHERE e.company_id=? AND e.user_id=?',[$company,$uid])->fetch();
+        $workplace=query('SELECT e.workplace_id,e.remote_allowed,w.qr_required,w.geo_enabled,w.geo_lat,w.geo_lon,w.geo_radius FROM employees e LEFT JOIN workplaces w ON w.company_id=e.company_id AND w.id=e.workplace_id WHERE e.company_id=? AND e.user_id=?',[$company,$uid])->fetch();
         $channel='web';$terminalWid=null;
+        $remote=($location['remote']??'')==='1';
+        if($remote&&empty($workplace['remote_allowed']))throw new DomainException('Teletrabajo no autorizado.');
         if($terminalToken!==''){
             $claims=terminal_verify($terminalToken,terminal_secret(),time());
             if($claims['company']!==$company || $claims['workplace']!==(int)$workplace['workplace_id'])throw new DomainException('El QR no corresponde a tu centro asignado.');
             $channel='qr';$terminalWid=$claims['workplace'];
-        }elseif(!empty($workplace['qr_required']))throw new DomainException('Escanea el QR de tu centro antes de fichar.');
+        }elseif(!$remote&&!empty($workplace['qr_required']))throw new DomainException('Escanea el QR de tu centro antes de fichar.');
         $history=effective_history($company,$uid);
         $last=$history ? $history[count($history)-1] : null;
         clock_next(clock_state($last['kind']??null),$kind);
         query('INSERT INTO clock_events(company_id,user_id,kind,recorded_at,request_id,channel,terminal_workplace_id) VALUES(?,?,?,UTC_TIMESTAMP(6),?,?,?)',[$company,$uid,$kind,$request,$channel,$terminalWid]);
-        audit($company,$uid,'clock.'.$kind,['event_id'=>(int)db()->lastInsertId(),'channel'=>$channel,'workplace'=>$terminalWid]);
+        $eventId=(int)db()->lastInsertId();
+        [$geoStatus,$distance,$accuracy,$radius]=geo_evaluate($workplace,$location,$remote);
+        query('INSERT INTO clock_location(event_id,status,distance_m,accuracy_m,radius_m) VALUES(?,?,?,?,?)',[$eventId,$geoStatus,$distance,$accuracy,$radius]);
+        audit($company,$uid,'clock.'.$kind,['event_id'=>$eventId,'channel'=>$channel,'workplace'=>$terminalWid,'location'=>$geoStatus]);
         db()->commit();
     } catch(Throwable $e) { if(db()->inTransaction()) db()->rollBack(); throw $e; }
 }
