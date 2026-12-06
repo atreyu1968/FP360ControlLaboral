@@ -49,6 +49,27 @@ jobs:
           exit 1
       - name: Browser end-to-end checks
         run: node tests/browser.mjs
+      - name: Backup and restore data verification
+        if: always()
+        run: |
+          set -e
+          sudo mariadb-dump --hex-blob --single-transaction fp360_ci > /tmp/fp360-ci.sql
+          sudo mariadb -e "CREATE DATABASE fp360_ci_restore CHARACTER SET utf8mb4"
+          sudo mariadb fp360_ci_restore < /tmp/fp360-ci.sql
+          for table in companies users employees clock_events clock_location leave_requests employee_documents employee_photos; do
+            original=$(sudo mariadb -N fp360_ci -e "SELECT COUNT(*) FROM $table")
+            restored=$(sudo mariadb -N fp360_ci_restore -e "SELECT COUNT(*) FROM $table")
+            test "$original" = "$restored"
+          done
+          sudo mariadb -N fp360_ci -e "SELECT id,sha256 FROM employee_documents ORDER BY id" > /tmp/original-docs
+          sudo mariadb -N fp360_ci_restore -e "SELECT id,sha256 FROM employee_documents ORDER BY id" > /tmp/restored-docs
+          diff /tmp/original-docs /tmp/restored-docs
+          if test -d /tmp/fp360-ci-documents; then
+            tar -C /tmp -czf /tmp/fp360-ci-docs.tar.gz fp360-ci-documents
+            mkdir /tmp/fp360-ci-restore-files
+            tar -C /tmp/fp360-ci-restore-files -xzf /tmp/fp360-ci-docs.tar.gz
+            diff -r /tmp/fp360-ci-documents /tmp/fp360-ci-restore-files/fp360-ci-documents
+          fi
       - name: Upload browser evidence
         if: always()
         uses: actions/upload-artifact@v4
