@@ -47,7 +47,10 @@ function portal_upload(int $cid,int $actor,array $data,array $file):void {
     try{
         db()->beginTransaction();
         query('INSERT INTO employee_documents(company_id,user_id,category,title,storage_key,sha256,byte_size,receipt_required,uploaded_by) VALUES(?,?,?,?,?,?,?,?,?)',[$cid,$uid,$category,$title,$key,$hash,$size,isset($data['receipt'])?1:0,$actor]);
-        audit($cid,$actor,'document.delivered',['id'=>(int)db()->lastInsertId(),'recipient'=>$uid,'sha256'=>$hash]);db()->commit();
+        $id=(int)db()->lastInsertId();
+        audit($cid,$actor,'document.delivered',['id'=>$id,'recipient'=>$uid,'sha256'=>$hash]);
+        if(($data['notify']??'')==='1')notification_enqueue($cid,'document',$id,$uid);
+        db()->commit();
     }catch(Throwable $e){if(db()->inTransaction())db()->rollBack();@unlink($path);throw $e;}
 }
 function portal_document(int $cid,int $actor,int $id):array {
@@ -76,7 +79,10 @@ function portal_message(int $cid,int $actor,array $data):void {
     db()->beginTransaction();
     try{
         query('INSERT INTO portal_messages(company_id,author_id,recipient_id,subject,body) VALUES(?,?,?,?,?)',[$cid,$actor,$recipient?:null,$subject,$body]);
-        audit($cid,$actor,'message.published',['id'=>(int)db()->lastInsertId(),'recipient'=>$recipient?:null]);db()->commit();
+        $id=(int)db()->lastInsertId();
+        audit($cid,$actor,'message.published',['id'=>$id,'recipient'=>$recipient?:null]);
+        if(($data['notify']??'')==='1')notification_enqueue($cid,'message',$id,$recipient?:null);
+        db()->commit();
     }catch(Throwable $e){if(db()->inTransaction())db()->rollBack();throw $e;}
 }
 function portal_read(int $cid,int $uid,int $id):void {
