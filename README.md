@@ -1,0 +1,27 @@
+# FP360 Control Laboral
+
+Sistema multiempresa de registro horario y gestión laboral, autohospedado, con una modalidad didáctica para Formación Profesional.
+
+**Estado:** diseño inicial (0.1.0-dev). No es todavía un producto instalable ni apto para uso laboral real.
+
+## Objetivos
+- Registro de entrada, salida, pausas e incidencias mediante navegador, PWA y terminal QR.
+- Gestión de empresas, centros, empleados, horarios, turnos, vacaciones, permisos y bolsa de horas.
+- Informes, exportación, auditoría, acceso restringido a inspección y API.
+- Gestión documental, comunicaciones y modalidad de asesoría multiempresa.
+- Modo de simulación docente separado de datos reales e integración opcional con FP Dual Conecta.
+- Instalación y actualización automatizadas en Ubuntu LTS sobre Proxmox, con HTTPS mediante proxy o Cloudflare Tunnel.
+
+## Arquitectura prevista
+PHP 8.3+, MariaDB, HTML/CSS/JavaScript, PWA, API REST. Aislamiento por empresa, control de roles, sesiones seguras, migraciones de esquema, copias de seguridad verificables y pruebas automatizadas.
+
+## Seguridad y privacidad
+Los registros originales serán inmutables para usuarios ordinarios; las correcciones serán eventos adicionales con motivo, autor y fecha. El servidor asignará la hora de recepción en UTC y presentará la zona horaria del centro. Se diferenciarán la hora declarada y la hora recibida. No se almacenarán credenciales ni datos de trabajadores en GitHub. Geolocalización opcional, limitada al fichaje y sometida a evaluación de necesidad y proporcionalidad. No se contempla biometría en la primera versión.
+
+La normativa aplicable y la seguridad deberán revisarse antes de cualquier puesta en producción. La conservación de registros se diseñará para cumplir los plazos legales aplicables.
+
+## Desarrollo
+- [Arquitectura y requisitos](docs/arquitectura.md)
+- [Plan de desarrollo](docs/hoja-de-ruta.md)
+
+El proyecto se desarrolla con código e identidad visual propios. No incluye código ni recursos propietarios de terceros. No se concede una licencia de reutilización mediante este README.
