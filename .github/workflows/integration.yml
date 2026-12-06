@@ -14,7 +14,7 @@ jobs:
       - name: Install MariaDB and PHP driver
         run: |
           sudo apt-get update
-          sudo apt-get install -y mariadb-server php8.3-mysql php8.3-mbstring php8.3-zip php8.3-gd qrencode
+          sudo apt-get install -y mariadb-server php8.3-mysql php8.3-mbstring php8.3-zip php8.3-gd php8.3-curl qrencode
           sudo systemctl start mariadb
       - name: Apply migrations and create restricted application account
         run: |
@@ -23,6 +23,7 @@ jobs:
       - name: Integration checks
         env:
           FP360_CI: '1'
+          FP360_TERMINAL_SECRET: 'ci-only-secret-not-for-production-123456'
           FP360_DSN: 'mysql:host=localhost;dbname=fp360_ci;charset=utf8mb4'
           FP360_DB_USER: fp360_ci
           FP360_DB_PASSWORD: disposable-ci-password
@@ -56,7 +57,7 @@ jobs:
           sudo mariadb-dump --hex-blob --single-transaction fp360_ci > /tmp/fp360-ci.sql
           sudo mariadb -e "CREATE DATABASE fp360_ci_restore CHARACTER SET utf8mb4"
           sudo mariadb fp360_ci_restore < /tmp/fp360-ci.sql
-          for table in companies users employees clock_events clock_location leave_requests employee_documents employee_photos; do
+          for table in companies users employees clock_events clock_location leave_requests employee_documents employee_photos resend_settings notification_mail; do
             original=$(sudo mariadb -N fp360_ci -e "SELECT COUNT(*) FROM $table")
             restored=$(sudo mariadb -N fp360_ci_restore -e "SELECT COUNT(*) FROM $table")
             test "$original" = "$restored"
