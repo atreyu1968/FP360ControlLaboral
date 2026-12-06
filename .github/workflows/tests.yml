@@ -25,3 +25,6 @@ jobs:
 
       - name: Leave logic
         run: php tests/leave_test.php
+
+      - name: Time bank logic
+        run: php tests/time_bank_test.php
