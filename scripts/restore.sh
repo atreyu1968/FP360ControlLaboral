@@ -32,6 +32,11 @@ chown -R www-data:www-data "$DATA/documents"
 chmod 700 "$DATA/documents"
 find "$DATA/documents" -type f -exec chmod 600 {} +
 migrate
+# Restored pending messages may already have been delivered after the backup.
+if [[ $(mariadb -N fp360_laboral -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='fp360_laboral' AND table_name='resend_settings'") == 1 ]]; then
+  mariadb fp360_laboral -e "UPDATE resend_settings SET enabled=0 WHERE id=1"
+  echo "Resend desactivado tras restaurar. Revise la cola antes de habilitar envíos."
+fi
 apache2ctl configtest
 systemctl start apache2
 curl -fsS http://127.0.0.1/ | grep -F 'Acceso a la plataforma' >/dev/null
