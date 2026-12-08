@@ -1,6 +1,6 @@
 <?php
 $ownPhoto=(bool)query('SELECT 1 FROM employee_photos WHERE company_id=? AND user_id=?',[$tenant['id'],$user['id']])->fetchColumn();
-$geoPolicy=query('SELECT e.remote_allowed,w.geo_enabled,w.qr_required FROM employees e LEFT JOIN workplaces w ON w.company_id=e.company_id AND w.id=e.workplace_id WHERE e.company_id=? AND e.user_id=?',[$tenant['id'],$user['id']])->fetch()?:[];
+$geoPolicy=query('SELECT e.workplace_id,e.remote_allowed,w.geo_enabled,w.qr_required FROM employees e LEFT JOIN workplaces w ON w.company_id=e.company_id AND w.id=e.workplace_id WHERE e.company_id=? AND e.user_id=?',[$tenant['id'],$user['id']])->fetch()?:[];
 $clock=effective_today((int)$tenant['id'],(int)$user['id'],$tenant['timezone']);
 $labels=['entry'=>'Entrada','pause'=>'Inicio de descanso','resume'=>'Reanudación','exit'=>'Salida'];
 $states=['out'=>'Fuera de jornada','working'=>'Jornada activa','paused'=>'En descanso'];
@@ -13,7 +13,7 @@ $actions=match($clock['state']){'out'=>['entry'],'working'=>['pause','exit'],'pa
 <?php
 $qrReady=false;
 if(!empty($_SESSION['terminal_token'])){
-    try{$claims=terminal_verify($_SESSION['terminal_token'],terminal_secret(),time());$qrReady=$claims['company']===(int)$tenant['id'];}
+    try{$claims=terminal_verify($_SESSION['terminal_token'],terminal_secret(),time());$qrReady=$claims['company']===(int)$tenant['id']&&$claims['workplace']===(int)($geoPolicy['workplace_id']??0);if(!$qrReady)unset($_SESSION['terminal_token'],$_SESSION['terminal_company']);}
     catch(DomainException $e){unset($_SESSION['terminal_token'],$_SESSION['terminal_company']);}
 }
 ?>
