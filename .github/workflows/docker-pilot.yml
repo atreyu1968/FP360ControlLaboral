@@ -1,0 +1,50 @@
+name: Docker Compose pilot
+on:
+  push:
+    branches: [coolify-pilot, main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  compose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure disposable test secrets
+        run: |
+          umask 077
+          for key in FP360_DB_ROOT_PASSWORD FP360_DB_PASSWORD FP360_TERMINAL_SECRET; do
+            printf '%s=%s\n' "$key" "$(openssl rand -hex 32)" >> .env
+          done
+          echo FP360_PUBLIC_ORIGIN=https://laboral.example.invalid >> .env
+      - name: Build and start
+        run: |
+          docker compose config --quiet
+          docker compose up -d --build
+          for i in {1..60}; do
+            if docker compose exec -T web php /opt/fp360/docker/health.php && docker compose exec -T web curl -fsS http://127.0.0.1/ | grep -F 'Acceso a la plataforma'; then exit 0; fi
+            sleep 3
+          done
+          exit 1
+      - name: First administrator and persistence
+        run: |
+          set -e
+          printf '%s\n' 'Disposable-test-password-2026' | docker compose exec -T web php /opt/fp360/docker/create-first-admin.php admin@example.invalid 'Admin ficticio'
+          if printf '%s\n' 'Disposable-test-password-2026' | docker compose exec -T web php /opt/fp360/docker/create-first-admin.php second@example.invalid 'Otro'; then exit 1; fi
+          docker compose exec -T -u 33:33 web sh -c 'echo test > "$FP360_DOCUMENT_ROOT/pilot-test"'
+          docker compose down
+          docker compose up -d
+          for i in {1..60}; do
+            if docker compose exec -T web php /opt/fp360/docker/health.php; then break; fi
+            sleep 3
+          done
+          docker compose exec -T web php /opt/fp360/docker/health.php
+          docker compose exec -T web php -r 'require "/opt/fp360/src/bootstrap.php"; exit((int)query("SELECT COUNT(*) FROM users WHERE platform_admin=1")->fetchColumn()===1?0:1);'
+          docker compose exec -T -u 33:33 web sh -c 'test "$(cat "$FP360_DOCUMENT_ROOT/pilot-test")" = test'
+      - name: Logs and cleanup
+        if: always()
+        run: |
+          docker compose ps -a
+          docker compose logs --tail=80 web init worker
+          docker compose down -v

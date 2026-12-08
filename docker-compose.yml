@@ -1,0 +1,75 @@
+services:
+  db:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: fp360_laboral
+      MARIADB_ROOT_PASSWORD: ${FP360_DB_ROOT_PASSWORD:?}
+      MARIADB_ROOT_HOST: "%"
+    volumes:
+      - db-data:/var/lib/mysql
+    networks: [private]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  init:
+    build: .
+    restart: "no"
+    command: ["php", "/opt/fp360/docker/init.php"]
+    environment:
+      FP360_DB_ROOT_PASSWORD: ${FP360_DB_ROOT_PASSWORD:?}
+      FP360_DB_PASSWORD: ${FP360_DB_PASSWORD:?}
+      FP360_TERMINAL_SECRET: ${FP360_TERMINAL_SECRET:?}
+      FP360_PUBLIC_ORIGIN: ${FP360_PUBLIC_ORIGIN:?}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - documents:/var/lib/fp360-control-laboral/documents
+    networks: [private]
+
+  web:
+    build: .
+    restart: unless-stopped
+    environment: &app-env
+      FP360_DSN: "mysql:host=db;dbname=fp360_laboral;charset=utf8mb4"
+      FP360_DB_USER: fp360_app
+      FP360_DB_PASSWORD: ${FP360_DB_PASSWORD:?}
+      FP360_TERMINAL_SECRET: ${FP360_TERMINAL_SECRET:?}
+      FP360_PUBLIC_ORIGIN: ${FP360_PUBLIC_ORIGIN:?}
+      FP360_DOCUMENT_ROOT: /var/lib/fp360-control-laboral/documents
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    volumes:
+      - documents:/var/lib/fp360-control-laboral/documents
+    networks: [default, private]
+    expose: ["80"]
+    healthcheck:
+      test: ["CMD-SHELL", "php /opt/fp360/docker/health.php && curl -fsS --max-time 5 http://127.0.0.1/ >/dev/null"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
+  worker:
+    build: .
+    restart: unless-stopped
+    command: ["bash", "/opt/fp360/docker/worker.sh"]
+    user: "33:33"
+    environment: *app-env
+    depends_on:
+      web:
+        condition: service_healthy
+    networks: [default, private]
+
+networks:
+  private:
+    internal: true
+volumes:
+  db-data:
+  documents:
