@@ -37,7 +37,7 @@ function clock_record(int $company,int $uid,string $kind,string $request,string 
     if (!preg_match('/^[a-f0-9]{32}$/D',$request)) throw new DomainException('Identificador no válido.');
     db()->beginTransaction();
     try {
-        $person=query('SELECT e.user_id FROM employees e JOIN memberships m ON m.company_id=e.company_id AND m.user_id=e.user_id JOIN users u ON u.id=e.user_id JOIN companies c ON c.id=e.company_id WHERE e.company_id=? AND e.user_id=? AND m.active=1 AND m.role=\'employee\' AND u.active=1 AND c.active=1 FOR UPDATE',[$company,$uid])->fetch();
+        $person=query('SELECT e.user_id FROM employees e JOIN memberships m ON m.company_id=e.company_id AND m.user_id=e.user_id JOIN users u ON u.id=e.user_id JOIN companies c ON c.id=e.company_id WHERE e.company_id=? AND e.user_id=? AND m.active=1 AND m.role=\'employee\' AND u.active=1 AND c.active=1 AND (u.platform_admin=1 OR u.company_scope_id=e.company_id OR (u.company_scope_id IS NULL AND (SELECT COUNT(*) FROM memberships z WHERE z.user_id=u.id)=1)) FOR UPDATE',[$company,$uid])->fetch();
         if (!$person) throw new DomainException('Empleado no autorizado.');
         $old=query('SELECT kind FROM clock_events WHERE company_id=? AND user_id=? AND request_id=?',[$company,$uid,$request])->fetch();
         if ($old) {
