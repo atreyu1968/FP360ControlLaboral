@@ -112,7 +112,7 @@ function report_grant(int $cid,int $actor,array $data):void {
     if($hours===false)throw new DomainException('Vigencia no válida.');
     db()->beginTransaction();
     try{
-        query('INSERT INTO users(email,name,password_hash) VALUES(?,?,?)',[$email,$name,hash_password($password)]);
+        query('INSERT INTO users(email,name,password_hash,company_scope_id) VALUES(?,?,?,?)',[$email,$name,hash_password($password),$cid]);
         $uid=(int)db()->lastInsertId();
         query("INSERT INTO memberships(company_id,user_id,role) VALUES(?,?,'auditor')",[$cid,$uid]);
         query('INSERT INTO report_access(company_id,user_id,valid_until,range_start,range_end,granted_by) VALUES(?,?,?,?,?,?)',[$cid,$uid,gmdate('Y-m-d H:i:s',time()+$hours*3600),$from,$to,$actor]);
