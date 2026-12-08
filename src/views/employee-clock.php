@@ -1,6 +1,7 @@
 <?php
 $ownPhoto=(bool)query('SELECT 1 FROM employee_photos WHERE company_id=? AND user_id=?',[$tenant['id'],$user['id']])->fetchColumn();
 $geoPolicy=query('SELECT e.workplace_id,e.remote_allowed,w.geo_enabled,w.qr_required FROM employees e LEFT JOIN workplaces w ON w.company_id=e.company_id AND w.id=e.workplace_id WHERE e.company_id=? AND e.user_id=?',[$tenant['id'],$user['id']])->fetch()?:[];
+if(!empty($geoPolicy['geo_enabled'])&&!privacy_geo_ready((int)$tenant['id']))$geoPolicy['geo_enabled']=0;
 $clock=effective_today((int)$tenant['id'],(int)$user['id'],$tenant['timezone']);
 $labels=['entry'=>'Entrada','pause'=>'Inicio de descanso','resume'=>'Reanudación','exit'=>'Salida'];
 $states=['out'=>'Fuera de jornada','working'=>'Jornada activa','paused'=>'En descanso'];
