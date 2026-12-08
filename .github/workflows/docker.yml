@@ -1,0 +1,58 @@
+name: Docker Compose deployment
+on:
+  push:
+    paths:
+      - 'Dockerfile'
+      - 'docker-compose.yml'
+      - 'docker/**'
+      - 'public/**'
+      - 'src/**'
+      - 'database/**'
+      - 'scripts/**'
+      - '.github/workflows/docker.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      SERVICE_PASSWORD_64_FP360_APP: ciapp0000000000000000000000000000000000000000000000000000000000000
+      SERVICE_PASSWORD_64_FP360_ROOT: ciroot000000000000000000000000000000000000000000000000000000000000
+      SERVICE_PASSWORD_64_FP360_SECRET: cisecret00000000000000000000000000000000000000000000000000000000
+      FP360_PUBLIC_ORIGIN: https://fp360.example.invalid
+      FP360_ADMIN_EMAIL: admin@example.invalid
+      FP360_ADMIN_NAME: CI Admin
+      FP360_ADMIN_PASSWORD: Fictitious-CI-only-123!
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate compose and entrypoint
+        run: |
+          bash -n docker/entrypoint.sh
+          docker compose config --quiet
+      - name: Build and start disposable stack
+        run: docker compose up -d --build --wait --wait-timeout 240
+      - name: Verify startup, PWA, restricted database access and private storage
+        run: |
+          set -e
+          docker compose exec -T app curl -fsS http://127.0.0.1/health.php
+          docker compose exec -T app curl -fsS http://127.0.0.1/worker/manifest.webmanifest | grep -F 'FP360 Trabajador'
+          docker compose exec -T app curl -fsS http://127.0.0.1/tablet/manifest.webmanifest | grep -F 'FP360 Terminal QR'
+          docker compose exec -T app php -r 'require "src/bootstrap.php"; if ((int)query("SELECT COUNT(*) FROM users WHERE platform_admin=1")->fetchColumn()!==1) exit(1); try{db()->exec("CREATE TABLE forbidden_ci (id INT)");exit(2);}catch(PDOException $e){}'
+          docker compose exec -T app runuser -u www-data -- touch /var/lib/fp360/documents/ci-persistence-test
+          docker compose exec -T app php -r 'require "src/bootstrap.php"; query("INSERT INTO companies(name) VALUES(?)",["CI persistence"]);'
+          docker compose exec -T app sh -c 'test "$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1/tablet/qr.php)" = 403'
+      - name: Redeploy and verify persistence and backup
+        run: |
+          docker compose stop app
+          docker compose up -d --force-recreate --no-deps --wait --wait-timeout 240 app
+          docker compose exec -T app test -f /var/lib/fp360/documents/ci-persistence-test
+          docker compose exec -T app php -r 'require "src/bootstrap.php"; if ((int)query("SELECT COUNT(*) FROM users WHERE platform_admin=1")->fetchColumn()!==1 || !query("SELECT id FROM companies WHERE name=?",["CI persistence"])->fetch()) exit(1);'
+          docker compose exec -T app bash -c 'set -e; dirs=(/var/backups/fp360/20*); test -d "${dirs[0]}"; cd "${dirs[0]}"; sha256sum -c SHA256SUMS; tar -tzf documents.tar.gz | grep -F ci-persistence-test'
+      - name: Logs
+        if: always()
+        run: docker compose logs --no-color --tail 150
+      - name: Remove disposable CI stack
+        if: always()
+        run: docker compose down -v
