@@ -96,9 +96,9 @@ function checked_password(mixed $value): string {
 function hash_password(string $password): string {
     return password_hash($password, defined('PASSWORD_ARGON2ID') ? PASSWORD_ARGON2ID : PASSWORD_DEFAULT);
 }
-function throttle_login(string $email): bool {
+function throttle_login(string $email,string $peerScope='',int $peerLimit=80): bool {
     // Limit per account and per direct peer. Do not trust arbitrary forwarded headers.
-    $keys = [hash('sha256','account:'.$email),hash('sha256','peer:'.($_SERVER['REMOTE_ADDR'] ?? 'local'))];
+    $keys = [hash('sha256','account:'.$email),hash('sha256','peer:'.($peerScope!==''?$peerScope:($_SERVER['REMOTE_ADDR'] ?? 'local')))];
     $allowed = true;
     db()->beginTransaction();
     try {
@@ -108,7 +108,7 @@ function throttle_login(string $email): bool {
             if ((int)$r['age']>=900) {
                 query('UPDATE login_throttle SET attempts=1,window_started=UTC_TIMESTAMP() WHERE bucket=?',[$key]);
             } else {
-                if ((int)$r['attempts']>=($i===0?8:80)) $allowed=false;
+                if ((int)$r['attempts']>=($i===0?8:$peerLimit)) $allowed=false;
                 else query('UPDATE login_throttle SET attempts=attempts+1 WHERE bucket=?',[$key]);
             }
         }
