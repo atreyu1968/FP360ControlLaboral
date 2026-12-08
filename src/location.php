@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/privacy.php';
 function geo_number(mixed $v,float $min,float $max):?float{
     if(!is_scalar($v)||!is_numeric($v))return null;
     $n=(float)$v;return is_finite($n)&&$n>=$min&&$n<=$max?$n:null;
@@ -22,6 +23,7 @@ function geo_policy(int $cid,int $actor,array $data):void{
     staff_admin($cid,$actor);$wid=(int)($data['workplace']??0);$enabled=($data['enabled']??'')==='1';
     $lat=geo_number($data['lat']??null,-90,90);$lon=geo_number($data['lon']??null,-180,180);
     $radius=filter_var($data['radius']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>20,'max_range'=>5000]]);
+    if($enabled&&!privacy_geo_ready($cid))throw new DomainException('Publica primero la información específica de geolocalización en Protección de datos.');
     if($enabled&&($lat===null||$lon===null||$radius===false))throw new DomainException('Revise las coordenadas y radio (20–5000 m).');
     db()->beginTransaction();
     try{
