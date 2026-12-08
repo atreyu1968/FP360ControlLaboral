@@ -46,6 +46,23 @@ try{
  await admin.request.post(base,{form:{csrf,action:'create_company',name:'Unauthorized'}});
  await go(admin,'inicio');assert.ok(!(await admin.content()).includes('Demo B'));assert.equal(await admin.locator('#empresa').count(),0);
  await go(admin,'inicio');await admin.screenshot({path:'test-results/admin.png',fullPage:true});
+ await admin.locator('#inicio a[href="#instalar-apps"]').click();await admin.locator('#instalar-apps').waitFor({state:'visible'});
+ for(const [app,path] of [['worker','/worker/install.php'],['tablet','/tablet/']]){
+   const qr=await admin.request.get(base+'/install-qr.php?app='+app);
+   assert.equal(qr.status(),200);assert.equal(qr.headers()['content-type'],'image/png');
+   assert.equal((await admin.request.get(base+'/install-qr.php?app='+app+'&download=1')).headers()['content-disposition'],'attachment; filename="fp360-instalar-'+app+'.png"');
+   const image=admin.locator('#instalar-apps img[src="/install-qr.php?app='+app+'"]');
+   await image.waitFor({state:'visible'});
+   const decoded=await admin.evaluate(async (app)=>{
+     const response=await fetch('/install-qr.php?app='+app);const bmp=await createImageBitmap(await response.blob());
+     const canvas=document.createElement('canvas');canvas.width=bmp.width;canvas.height=bmp.height;const ctx=canvas.getContext('2d');ctx.drawImage(bmp,0,0);const data=ctx.getImageData(0,0,bmp.width,bmp.height);
+     if(!window.jsQR){await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='/assets/vendor/jsQR.js';s.onload=resolve;s.onerror=reject;document.head.appendChild(s);});}
+     return window.jsQR(data.data,bmp.width,bmp.height)?.data;
+   },app);
+   assert.equal(decoded,'https://fp360.example.invalid'+path);
+ }
+ await admin.screenshot({path:'test-results/install-apps.png',fullPage:true});
+ assert.equal((await admin.request.get(base+'/install-qr.php?app=other')).status(),404);
  await go(admin,'plantilla');
  const link=admin.locator('#plantilla tbody tr').filter({hasText:'one@example.invalid'}).locator('a');
  const profileURL=await link.getAttribute('href');
@@ -96,7 +113,8 @@ try{
  await legacyWorker.ctx.close();
  const {ctx:employeeCtx,page:emp}=await context('one@example.invalid');
  await emp.waitForURL('**/worker/#fichaje');
- assert.equal(await emp.locator('form input[name=action][value=select_company],#empresa,#nueva-empresa').count(),0);
+ assert.equal(await emp.locator('form input[name=action][value=select_company],#empresa,#nueva-empresa,#instalar-apps').count(),0);
+ assert.equal((await emp.request.get(base+'/install-qr.php?app=worker')).status(),403);
  assert.equal(await emp.locator('#empresa,#nueva-empresa,#correo').count(),0);
  assert.ok(!(await emp.content()).includes('Demo B'));
  const empCsrf=await emp.locator('input[name=csrf]').first().inputValue();
