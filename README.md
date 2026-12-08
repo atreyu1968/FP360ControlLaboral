@@ -8,7 +8,7 @@
 <p align="center">Plataforma multiempresa autohospedada, accesible desde ordenador, tableta y teléfono móvil.</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/versión-0.9.9.1--dev-2177a5" alt="Versión 0.9.9.1-dev">
+  <img src="https://img.shields.io/badge/versión-0.9.9.2--dev-2177a5" alt="Versión 0.9.9.2-dev">
   <img src="https://img.shields.io/badge/PHP-8.3-777BB4" alt="PHP 8.3">
   <img src="https://img.shields.io/badge/MariaDB-base_de_datos-003545" alt="MariaDB">
   <img src="https://img.shields.io/badge/Ubuntu-24.04_LTS-E95420" alt="Ubuntu 24.04 LTS">
@@ -63,7 +63,7 @@ El administrador de plataforma configura el remitente, guarda la clave API cifra
 
 **Evidencia:** [ejecución satisfactoria de integración y navegador](https://github.com/atreyu1968/FP360ControlLaboral/actions/runs/47680103151) · [publicación de las cuatro capturas en el repositorio](https://github.com/atreyu1968/FP360ControlLaboral/actions/runs/47680421796). Las imágenes PNG de escritorio y móviles se conservan en [docs/screenshots](docs/screenshots) para no depender de la caducidad de los artefactos de CI.
 
-## Aplicaciones independientes (0.9.9.1-dev)
+## Aplicaciones independientes (0.9.9.2-dev)
 
 | Aplicación | Ruta del dominio de instalación | Uso |
 |---|---|---|
@@ -74,7 +74,7 @@ El administrador de plataforma configura el remitente, guarda la clave API cifra
 
 El administrador de empresa entra en Registro horario > Terminales QR, selecciona centro y nombre de dispositivo y genera un código de activación de un solo uso, válido durante diez minutos. Instale primero la PWA de tableta y vincúlela desde la aplicación instalada. Los dispositivos pueden revocarse individualmente. El terminal renueva el QR cada 30 segundos, oculta la imagen si falla la conexión, no descarga datos de empleados y no necesita cuenta de administrador. Los QR ya emitidos pueden seguir siendo válidos hasta su caducidad (90 segundos). El permiso para mantener la pantalla encendida depende del dispositivo y navegador.
 
-Los manifiestos e iconos de trabajador y tableta son independientes. Las funciones existentes del trabajador se mantienen en el ámbito de su PWA; no se amplían los permisos del servidor. Requiere HTTPS y conexión. La instalación y lectura óptica deben verificarse en dispositivos Android/iOS reales; véase [guía de instalación de las PWA](docs/pwa-dispositivos.md).
+Desde Inicio u Organización > Instalar aplicaciones, el administrador dispone de dos QR permanentes de instalación, enlaces copiables y descarga PNG. No son QR de fichaje ni códigos de vinculación. Los manifiestos e iconos de trabajador y tableta son independientes. Las funciones existentes del trabajador se mantienen en el ámbito de su PWA; no se amplían los permisos del servidor. Requiere HTTPS y conexión. La instalación y lectura óptica deben verificarse en dispositivos Android/iOS reales; véase [guía de instalación de las PWA](docs/pwa-dispositivos.md).
 
 ## Funcionalidades
 
@@ -216,6 +216,8 @@ bash /opt/fp360-control-laboral/scripts/restore.sh /var/backups/fp360-control-la
 Las copias locales no están cifradas y no incluyen todos los secretos de configuración. Proteja los secretos por separado, configure copias externas cifradas y defina su retención. Después de una restauración, revise la cola antes de volver a activar Resend.
 
 ## Seguridad y privacidad
+
+[Revisión técnica de cumplimiento laboral y RGPD (8/12/2026)](docs/cumplimiento-normativo.md). La revisión identifica requisitos pendientes antes de producción y no constituye una certificación jurídica.
 
 - Control de acceso por empresa y rol, validación de sesiones y protección CSRF.
 - Contraseñas almacenadas mediante hash; clave Resend cifrada y fuera de los registros.
