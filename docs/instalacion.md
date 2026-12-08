@@ -46,3 +46,6 @@ El menú Organización > Estado del sistema muestra dependencias y migraciones, 
 
 ## Correo mediante Resend
 El instalador y el actualizador incorporan el temporizador de cola Resend. Configure y pruebe desde Organización > Correo · Resend, conforme a [la guía](resend.md). Las copias restauradas mantienen el envío desactivado hasta revisión. Guarde de forma segura el secreto de servidor necesario para descifrar la clave API.
+
+## Separación de administración global y empresa (0.9.8-dev)
+La cuenta creada por el instalador es la de superadministrador. Desde Administración global · Empresas cree cada empresa junto a su administrador independiente. Las cuentas ordinarias entran directamente en su empresa, sin selector. La migración 019 conserva los datos y vincula las cuentas con una única afiliación. Si una cuenta antigua tiene varias afiliaciones, no se autoriza el acceso hasta que el superadministrador seleccione una afiliación activa en Cuentas pendientes de vincular. La asesoría usa una cuenta por empresa. Solo el superadministrador puede crear empresas y entrar explícitamente en distintas empresas; cada acceso se audita.
