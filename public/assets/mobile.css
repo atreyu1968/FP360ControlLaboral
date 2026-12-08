@@ -117,3 +117,11 @@ label.check-inline{display:flex;align-items:center;gap:8px;line-height:1.45}
  .employee-shell .clock-note{font-size:10px}
  .employee-shell .clock-actions{gap:6px}
 }
+
+@media(max-width:850px){
+ body.employee-app #toggle-nav{display:none!important}
+ .employee-shell.js-nav .shell-nav{inset:auto 0 calc(63px + env(safe-area-inset-bottom,0px)) 0;width:100%;max-height:min(65dvh,520px);border:0;border-top:1px solid var(--border);border-radius:20px 20px 0 0;padding:16px;box-shadow:0 -8px 32px #142b4930}
+ .employee-shell.js-nav:not(.nav-collapsed) .mobile-backdrop{inset:0 0 calc(63px + env(safe-area-inset-bottom,0px)) 0}
+ .employee-shell.js-nav .mobile-nav{z-index:22}
+ .employee-shell.js-nav[data-view=movimientos-hoy] .intro{display:none}
+}
