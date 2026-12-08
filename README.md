@@ -8,7 +8,7 @@
 <p align="center">Plataforma multiempresa autohospedada, accesible desde ordenador, tableta y teléfono móvil.</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/versión-0.9.7.1--dev-2177a5" alt="Versión 0.9.7.1-dev">
+  <img src="https://img.shields.io/badge/versión-0.9.7.2--dev-2177a5" alt="Versión 0.9.7.2-dev">
   <img src="https://img.shields.io/badge/PHP-8.3-777BB4" alt="PHP 8.3">
   <img src="https://img.shields.io/badge/MariaDB-base_de_datos-003545" alt="MariaDB">
   <img src="https://img.shields.io/badge/Ubuntu-24.04_LTS-E95420" alt="Ubuntu 24.04 LTS">
@@ -28,7 +28,7 @@
 
 ## Capturas de pantalla
 
-Las imágenes siguientes son **capturas reales de la aplicación conectada a una base de datos MariaDB de pruebas**, realizadas por Chromium en GitHub Actions el 6 de diciembre de 2026. Los nombres, correos `example.invalid`, imágenes de prueba, recuentos y estados de envío son ficticios. No se han enviado correos reales. No son maquetas ni contienen datos de trabajadores reales.
+Las imágenes siguientes son **capturas reales de la aplicación conectada a una base de datos MariaDB de pruebas**, realizadas por Chromium en GitHub Actions los días 6 y 8 de diciembre de 2026. Los nombres, correos `example.invalid`, imágenes de prueba, recuentos y estados de envío son ficticios. No se han enviado correos reales. No son maquetas ni contienen datos de trabajadores reales.
 
 ### 1. Panel principal y control de presencia
 
@@ -42,13 +42,18 @@ La empresa activa dispone de indicadores de plantilla, incidencias, ausencias e 
 
 Siete pestañas de consulta: resumen, jornada, horarios, ausencias, bolsa de horas, documentos y proyectos. Los responsables autorizados pueden editar datos profesionales y añadir, sustituir o retirar la fotografía. En la prueba automatizada se utiliza una imagen geométrica de color, no un retrato real.
 
-### 3. Fichaje desde el teléfono móvil
+### 3. Fichaje desde el teléfono móvil y lector QR
 
 <p align="center">
-  <img src="docs/screenshots/mobile.png" width="360" alt="Pantalla móvil de fichaje con reloj, estado y movimientos">
+  <img src="docs/screenshots/mobile.png" width="320" alt="Fichaje con menú inferior, reloj y botón QR">
+  <img src="docs/screenshots/mobile-camera.png" width="320" alt="Visor integrado de la cámara para leer el QR">
 </p>
 
-El trabajador puede registrar entradas, salidas, pausas y reanudaciones, consultar su jornada y acceder a su portal personal. Captura de una prueba de navegador con tamaño de ventana móvil; aún deben revisarse pequeños desbordamientos de la interfaz y realizarse pruebas en dispositivos físicos.
+La navegación del trabajador se sitúa en una barra fija inferior: Fichar, Horario, Ausencias, Documentos y Más. Las acciones principales, el reloj y el acceso al lector QR están visibles sin desplazarse por el historial. Los movimientos se consultan en una vista separada. Se ha comprobado el ajuste de la pantalla principal en cuatro tamaños de ventana móvil: 320 × 568, 360 × 640, 390 × 844 y 430 × 932. Los listados, avisos largos y formularios conservan desplazamiento cuando es necesario.
+
+El lector QR intenta utilizar la cámara trasera y permite usar una fotografía como alternativa. La imagen se analiza localmente mediante jsQR, sin enviar imágenes al servidor. El servidor verifica firma, caducidad, empresa y centro asignado antes de habilitar el movimiento correspondiente. Requiere HTTPS y permisos del navegador. La prueba automatizada utiliza cámara simulada y un QR real generado por el terminal; queda pendiente la validación óptica en teléfonos físicos.
+
+[Pruebas de la interfaz móvil y QR](https://github.com/atreyu1968/FP360ControlLaboral/actions/runs/48132571509) · [Guía de fichaje móvil](docs/terminal-pwa.md).
 
 ### 4. Administración del correo mediante Resend
 
@@ -56,7 +61,7 @@ El trabajador puede registrar entradas, salidas, pausas y reanudaciones, consult
 
 El administrador de plataforma configura el remitente, guarda la clave API cifrada, solicita una prueba a su propia cuenta y activa o desactiva el envío periódico. Los estados de cola de la captura son de prueba; no acreditan correos reales enviados ni entregados.
 
-**Evidencia:** [ejecución satisfactoria de integración y navegador](https://github.com/atreyu1968/FP360ControlLaboral/actions/runs/47680103151) · [publicación de las cuatro capturas en el repositorio](https://github.com/atreyu1968/FP360ControlLaboral/actions/runs/47680421796). Las imágenes PNG se conservan en [docs/screenshots](docs/screenshots) para no depender de la caducidad de los artefactos de CI.
+**Evidencia:** [ejecución satisfactoria de integración y navegador](https://github.com/atreyu1968/FP360ControlLaboral/actions/runs/47680103151) · [publicación de las cuatro capturas en el repositorio](https://github.com/atreyu1968/FP360ControlLaboral/actions/runs/47680421796). Las imágenes PNG de escritorio y móviles se conservan en [docs/screenshots](docs/screenshots) para no depender de la caducidad de los artefactos de CI.
 
 ## Funcionalidades
 
@@ -66,7 +71,7 @@ El administrador de plataforma configura el remitente, guarda la clave API cifra
 | Plantilla | Altas individuales, importación CSV/XLSX con vista previa, bajas y reactivaciones conservando el historial. |
 | Ficha individual | Datos profesionales, fotografía privada, jornada, horarios, ausencias, bolsa, documentos y proyectos. |
 | Registro horario | Entradas, salidas, descansos, reanudaciones, rectificaciones con motivo y aprobación, control de presencia. |
-| Modalidades de fichaje | Navegador, PWA, terminal QR temporal, comprobación opcional de ubicación y teletrabajo autorizado. |
+| Modalidades de fichaje | Navegador, PWA, lector de QR con cámara, terminal QR temporal, comprobación opcional de ubicación y teletrabajo autorizado. |
 | Planificación | Jornadas fijas, flexibles y partidas, turnos nocturnos, cuadrantes semanales, calendario anual y rotaciones repetitivas. |
 | Vacaciones y permisos | Saldos en días naturales, solicitudes, resoluciones, festivos configurables y calendario. |
 | Bolsa de horas | Comparación de jornadas aptas, autorizaciones, compensaciones y registro de liquidación externa. |
@@ -242,7 +247,7 @@ La seguridad, las obligaciones de registro de jornada, conservación, protecció
 
 ## Identidad y derechos
 
-FP360 Control Laboral se desarrolla con código e identidad visual propios. No incluye código ni recursos propietarios de terceros. Este README no concede una licencia de reutilización.
+FP360 Control Laboral se desarrolla con código e identidad visual propios. No incluye código ni recursos propietarios de terceros. La biblioteca abierta [jsQR](https://github.com/cozmo/jsQR) se distribuye bajo [Apache-2.0](docs/licenses/jsQR-LICENSE.txt). Este README no concede una licencia de reutilización.
 
 ---
 
