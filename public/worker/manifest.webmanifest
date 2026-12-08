@@ -10,9 +10,15 @@
   "theme_color": "#17334f",
   "icons": [
     {
-      "src": "/assets/worker-icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/assets/pwa-icon.php?app=worker&size=192",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/pwa-icon.php?app=worker&size=512",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any"
     }
   ]
