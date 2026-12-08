@@ -22,7 +22,8 @@ require __DIR__.'/../src/brand_logo.php';
 require __DIR__.'/../src/advisor.php';
 require __DIR__.'/../src/company_admin.php';
 require __DIR__.'/../src/tablet.php';
-header('Cache-Control: no-store');
+header('Cache-Control: no-store, private, max-age=0');
+header('X-FP360-Version: 0.9.9.1-dev');
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 header('Permissions-Policy: camera=(self), microphone=()');
@@ -47,7 +48,7 @@ try {
     $role=$tenant['role']??null;
     $workerApp=defined('FP360_WORKER_APP')&&FP360_WORKER_APP;
     if($workerApp&&$user&&($user['platform_admin']||$role!=='employee')){http_response_code(403);exit('Acceso exclusivo del trabajador. Cierre la sesión administrativa desde el portal de gestión.');}
-    if(!$workerApp&&$role==='employee'&&$_SERVER['REQUEST_METHOD']==='GET'){header('Location: '.workspace_url(). 'worker/',true,303);exit;}
+    if(!$workerApp&&$role==='employee'&&$_SERVER['REQUEST_METHOD']==='GET'){header('Location: /worker/#fichaje',true,303);exit;}
     $error=(string)($_SESSION['flash_error']??'');unset($_SESSION['flash_error']);
     if ($_SERVER['REQUEST_METHOD']==='POST') {
         csrf_check();
@@ -60,11 +61,19 @@ try {
                 $account=query('SELECT * FROM users WHERE email=? AND active=1',[$email])->fetch();
                 $valid=password_verify($password,$account['password_hash']??'$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi.');
                 if (!$account || !$valid) throw new DomainException('Credenciales no válidas.');
-                if($workerApp){$own=account_company((int)$account['id']);$m=$own?current_membership((int)$account['id'],$own):null;if($account['platform_admin']||!$m||$m['role']!=='employee')throw new DomainException('Acceso reservado a trabajadores.');}
+                $own=null;$m=null;
+                if(!$account['platform_admin']){
+                    $own=account_company((int)$account['id']);
+                    $m=$own!==null?current_membership((int)$account['id'],$own):null;
+                    if(!$m)throw new DomainException('Tu cuenta no tiene una empresa activa asignada. Contacta con el administrador. No debes seleccionar ninguna empresa.');
+                }
+                if($workerApp&&($account['platform_admin']||($m['role']??null)!=='employee'))throw new DomainException('Acceso reservado a trabajadores.');
                 session_regenerate_id(true);
                 $terminalToken=$_SESSION['terminal_token']??null;$terminalCompany=$_SESSION['terminal_company']??null;
                 $_SESSION=['uid'=>(int)$account['id'],'csrf'=>bin2hex(random_bytes(32)),'last_seen'=>time()];
-                if($terminalToken){$_SESSION['terminal_token']=$terminalToken;$_SESSION['terminal_company']=$terminalCompany;}
+                if($m)$_SESSION['company']=(int)$m['id'];
+                if($terminalToken&&($m['role']??null)==='employee'&&(int)$terminalCompany===(int)$own){$_SESSION['terminal_token']=$terminalToken;$_SESSION['terminal_company']=$terminalCompany;}
+                if(($m['role']??null)==='employee'){header('Location: /worker/#fichaje',true,303);exit;}
                 redirect_home();
             }
             if (!$user) throw new DomainException('Inicie sesión.');
@@ -251,9 +260,9 @@ try {
 <div class="<?=$user?'shell-layout':'guest-layout'?><?=$role==='employee'?' employee-shell':''?>" data-global="<?=$user&&$user['platform_admin']&&!$tenant?'1':'0'?>"><nav class="shell-nav" id="primary-nav" aria-label="Navegación principal"><?php if($user):?><div class="nav-heading">Espacio de trabajo</div><a href="#inicio">⌂ &nbsp; Inicio</a><?php if($notifications):?><a href="#notificaciones">Notificaciones</a><?php endif;?><?php if($role==='employee'):?><a href="<?=h(workspace_url('/employee.php'))?>">Mi ficha</a><?php endif;?><?php if($role!=='employee'):?><details open><summary>Organización</summary><?php if($user['platform_admin']):?><a href="#empresa">Administración global · Empresas</a><a href="#nueva-empresa">Crear empresa</a><?php if($scopeConflicts):?><a href="#cuentas-pendientes">Cuentas pendientes de vincular</a><?php endif;?><a href="#sistema">Estado del sistema</a><a href="#correo">Correo · Resend</a><?php endif;?><?php if($tenant && $role==='company_admin'):?><a href="#centros">Centros de trabajo</a><?php endif;?><?php if($tenant && can_manage_people($role)):?><a href="#plantilla">Plantilla</a><a href="#alta-empleado">Alta de empleado</a><?php if($role==='company_admin'):?><a href="/staff.php">Administración de plantilla</a><a href="#asesoria">Delegaciones de asesoría</a><?php endif;?><?php endif;?></details><?php endif;?><?php if($tenant && can_manage_people($role)):?><details><summary>Registro horario</summary><a href="#presencia">Presencia</a><a href="/analytics.php">Estadísticas de dirección</a><a href="#terminales">Terminales QR</a><a href="#incidencias-list">Incidencias</a></details><details><summary>Planificación</summary><a href="#cuadrante">Cuadrante semanal</a><a href="<?=h(workspace_url('/planning.php'))?>">Calendario anual y rotaciones</a><a href="#horarios">Plantillas de horarios</a><a href="#asignaciones">Asignar turnos</a></details><details><summary>Vacaciones y permisos</summary><a href="#vacaciones">Saldos anuales</a><a href="#ausencias-calendario">Calendario</a><a href="#ausencias-solicitudes">Solicitudes</a><a href="#festivos">Festivos</a></details><details><summary>Bolsa de horas</summary><a href="#bolsa">Balance mensual</a><a href="#autorizar-horas">Autorizaciones</a><a href="#movimientos-bolsa">Movimientos</a></details><details><summary>Informes</summary><a href="#informes">Registro de jornada</a><?php if($role==='company_admin'):?><a href="#inspeccion">Acceso de inspección</a><?php endif;?></details><?php elseif($role==='employee'):?><details><summary>Mi jornada</summary><a href="#fichaje">Fichaje</a><a href="#incidencias">Incidencias</a><a href="#cuadrante">Mi horario</a><a href="<?=h(workspace_url('/planning.php'))?>">Mi calendario anual</a><a href="#bolsa">Mi bolsa de horas</a><a href="#informes">Mis informes</a></details><details><summary>Mis ausencias</summary><a href="#vacaciones">Vacaciones y permisos</a><a href="#ausencias-calendario">Calendario</a><a href="#ausencias-solicitudes">Solicitudes</a></details><?php elseif(in_array($role,['auditor','advisor'],true)):?><details><summary>Consulta autorizada</summary><a href="#informes">Registro de jornada</a></details><?php endif;?><?php if($tenant && ($role==='employee'||can_manage_people($role))):?><details><summary>Portal del empleado</summary><a href="#documentos">Documentos</a><a href="#comunicaciones">Comunicaciones</a></details><details><summary>Proyectos</summary><a href="#proyectos">Clientes y proyectos</a><a href="#imputaciones">Imputaciones de horas</a><?php if($role==='company_admin'):?><a href="#integraciones">Integraciones API</a><?php endif;?></details><?php endif;?><?php endif;?><button type="button" id="install-app" hidden>Instalar aplicación</button></nav><?php if($user):?><button type="button" class="mobile-backdrop" aria-label="Cerrar menú" tabindex="-1"></button><?php endif;?><main>
 <?php if($error): ?><p role="alert" class="error"><?=h($error)?></p><?php endif; ?>
 <?php if(!$user): ?>
-<section class="panel login"><?php if($workerApp):?><img class="worker-login-icon" src="/assets/worker-icon.svg" width="72" height="72" alt=""><?php endif;?><h1><?=$workerApp?'FP360 Trabajador':'Acceso a la plataforma'?></h1><p><?=$workerApp?'Accede a tu jornada y documentación.':'Introduzca sus credenciales corporativas.'?></p><form method="post"><?=csrf_field()?><input type="hidden" name="action" value="login"><label>Correo electrónico<input type="email" name="email" required autocomplete="username"></label><label>Contraseña<input type="password" name="password" required autocomplete="current-password"></label><button>Iniciar sesión</button></form><?php if($workerApp):?><p><a href="/worker/install.php">Instalar aplicación en el móvil</a></p><button id="install-worker" type="button" data-install hidden>Instalar aplicación</button><?php else:?><p><a href="/worker/install.php">Aplicación del trabajador</a></p><?php endif;?></section>
+<section class="panel login"><?php if($workerApp):?><img class="worker-login-icon" src="/assets/worker-icon.svg" width="72" height="72" alt=""><?php endif;?><h1><?=$workerApp?'FP360 Trabajador':'Acceso a la plataforma'?></h1><p><?=$workerApp?'Accede a tu jornada y documentación.':'Introduzca sus credenciales corporativas.'?></p><form method="post"><?=csrf_field()?><input type="hidden" name="action" value="login"><label>Correo electrónico<input type="email" name="email" required autocomplete="username"></label><label>Contraseña<input type="password" name="password" required autocomplete="current-password"></label><button>Iniciar sesión</button></form><?php if($workerApp):?><p><a href="/worker/install.php">Instalar aplicación en el móvil</a></p><button id="install-worker" type="button" data-install hidden>Instalar aplicación</button><p class="hint">Versión 0.9.9.1-dev · Acceso directo a tu empresa</p><?php else:?><p><a href="/worker/install.php">Aplicación del trabajador</a></p><?php endif;?></section>
 <?php else: ?>
-<div class="intro"><h1>Bienvenido, <?=h($user['name'])?></h1><p>Versión 0.9.9-dev · Entorno de desarrollo</p></div>
+<div class="intro"><h1>Bienvenido, <?=h($user['name'])?></h1><p>Versión 0.9.9.1-dev · Entorno de desarrollo</p></div>
 <?php require __DIR__.'/../src/views/dashboard.php'; ?>
 <?php if($notifications) require __DIR__.'/../src/views/notifications.php'; ?>
 <?php if($user['platform_admin']) require __DIR__.'/../src/views/platform-companies.php'; ?>
