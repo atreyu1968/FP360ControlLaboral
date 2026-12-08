@@ -23,8 +23,9 @@ require __DIR__.'/../src/advisor.php';
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
+header('Permissions-Policy: camera=(self), microphone=()');
 header('Referrer-Policy: no-referrer');
-header("Content-Security-Policy: default-src 'self'; style-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+header("Content-Security-Policy: default-src 'self'; img-src 'self' blob:; media-src 'self' blob:; style-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
 begin_session();
 try {
     if(isset($_GET['terminal']) && is_string($_GET['terminal'])){
@@ -76,6 +77,15 @@ try {
                 unset($_SESSION['terminal_token'],$_SESSION['terminal_company'],$_SESSION['new_api_key'],$_SESSION['staff_preview']);
                 $_SESSION['company']=(int)$selected['id'];
                 redirect_home();
+            }
+            if($action==='terminal_scan' && $tenant && $role==='employee'){
+                $token=(string)($_POST['terminal']??'');
+                unset($_SESSION['terminal_token'],$_SESSION['terminal_company']);
+                $claims=terminal_verify($token,terminal_secret(),time());
+                $assigned=(int)query('SELECT workplace_id FROM employees WHERE company_id=? AND user_id=?',[$tenant['id'],$uid])->fetchColumn();
+                if($claims['company']!==(int)$tenant['id']||$claims['workplace']!==$assigned)throw new DomainException('El QR no corresponde a tu centro asignado.');
+                terminal_capture($token);
+                header('Location: /#fichaje',true,303);exit;
             }
             if ($action==='clock' && $tenant && $role==='employee') {
                 clock_record((int)$tenant['id'],$uid,(string)($_POST['kind']??''),(string)($_POST['request_id']??''),(string)($_SESSION['terminal_token']??''),$_POST);
