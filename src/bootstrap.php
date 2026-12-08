@@ -60,8 +60,13 @@ function current_user(): ?array {
     if (empty($_SESSION['uid'])) return null;
     return query('SELECT id,email,name,platform_admin FROM users WHERE id=? AND active=1', [$_SESSION['uid']])->fetch() ?: null;
 }
+function account_company(int $uid):?int {
+    $r=query('SELECT u.company_scope_id,COUNT(m.company_id) AS n,MIN(m.company_id) AS only_id FROM users u LEFT JOIN memberships m ON m.user_id=u.id WHERE u.id=? AND u.active=1 AND u.platform_admin=0 GROUP BY u.id,u.company_scope_id',[$uid])->fetch();
+    if(!$r)return null;
+    return $r['company_scope_id']!==null?(int)$r['company_scope_id']:((int)$r['n']===1?(int)$r['only_id']:null);
+}
 function current_membership(int $uid, int $company): ?array {
-    return query('SELECT m.role,c.id,c.name,c.timezone FROM memberships m JOIN companies c ON c.id=m.company_id JOIN users u ON u.id=m.user_id WHERE u.active=1 AND m.user_id=? AND m.company_id=? AND m.active=1 AND c.active=1', [$uid,$company])->fetch() ?: null;
+    return query('SELECT m.role,c.id,c.name,c.timezone FROM memberships m JOIN companies c ON c.id=m.company_id JOIN users u ON u.id=m.user_id WHERE u.active=1 AND m.user_id=? AND m.company_id=? AND m.active=1 AND c.active=1 AND (u.platform_admin=1 OR u.company_scope_id=m.company_id OR (u.company_scope_id IS NULL AND (SELECT COUNT(*) FROM memberships z WHERE z.user_id=u.id)=1))', [$uid,$company])->fetch() ?: null;
 }
 function can_manage_people(?string $role): bool {
     return in_array($role, ['company_admin','hr'], true);
