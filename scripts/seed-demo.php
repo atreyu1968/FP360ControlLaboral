@@ -16,7 +16,7 @@ try{
     $tz=new DateTimeZone('Atlantic/Canary');$today=new DateTimeImmutable('today',$tz);$year=(int)$today->format('Y');$creds=[];
     foreach([['ana.demo@example.invalid','Ana Demo','D001'],['luis.demo@example.invalid','Luis Demo','D002']] as [$email,$name,$code]){
         $pass=bin2hex(random_bytes(16));
-        query('INSERT INTO users(email,name,password_hash) VALUES(?,?,?)',[$email,$name,hash_password($pass)]);$uid=(int)db()->lastInsertId();
+        query('INSERT INTO users(email,name,password_hash,company_scope_id) VALUES(?,?,?,?)',[$email,$name,hash_password($pass),$cid]);$uid=(int)db()->lastInsertId();
         query("INSERT INTO memberships(company_id,user_id,role) VALUES(?,?,'employee')",[$cid,$uid]);
         query("INSERT INTO employees(company_id,user_id,workplace_id,employee_code,department) VALUES(?,?,?,?,'Administración')",[$cid,$uid,$wid,$code]);
         query('INSERT INTO leave_allowances(company_id,user_id,leave_year,days_allowed) VALUES(?,?,?,30)',[$cid,$uid,$year]);
