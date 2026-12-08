@@ -32,3 +32,6 @@ Ubuntu LTS, PHP 8.3+, MariaDB, Apache o Nginx. Exposición HTTPS mediante proxy 
 5. Pruebas de zona horaria Atlantic/Canary, cambio de hora y jornadas que cruzan medianoche.
 6. Acceso de auditoría de solo lectura y exportación controlada.
 7. Validación de seguridad y normativa antes de uso real.
+
+## Ámbito de cuenta (migración 019)
+Las cuentas ordinarias tienen una empresa exclusiva (users.company_scope_id); la afiliación activa sigue siendo obligatoria. Las cuentas antiguas sin ámbito y con múltiples afiliaciones se bloquean por defecto hasta resolución expresa por superadministración. El directorio global, el alta de empresa y la creación de su administrador son operaciones reservadas a platform_admin. No se eliminan registros previos. Las sesiones ordinarias se asignan a su empresa automáticamente; los QR no pueden cambiarla. El permiso de API se vuelve a verificar contra el ámbito de cuenta. La asesoría no permite cambiar de empresa con la misma cuenta.
