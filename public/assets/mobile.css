@@ -132,3 +132,5 @@ label.check-inline{display:flex;align-items:center;gap:8px;line-height:1.45}
 .qr-file-label:focus-within{outline:2px solid #2177a5;outline-offset:2px}
 #qr-start[hidden]{display:none}
 @media(max-height:650px){.qr-dialog{padding:12px;border-radius:15px}.qr-viewport{aspect-ratio:16/10}.qr-dialog-heading{margin-bottom:8px}#qr-status{min-height:0;margin:6px 0;padding-top:0}.qr-file-label{margin-top:7px}.qr-privacy{margin-top:6px}}
+
+.worker-login-icon{display:block;margin:0 auto 16px}.worker-pwa .login{width:100%;max-width:400px;border-radius:20px;margin:16px auto;padding:24px}.worker-pwa .login h1,.worker-pwa .login>p{text-align:center}.worker-pwa .login input{font-size:16px;min-height:48px}.worker-pwa .login button{min-height:50px;width:100%;border-radius:12px}.worker-pwa .guest-layout{width:100%;min-width:0;padding:12px}.worker-pwa .guest-layout main{width:100%;min-width:0;padding:0}.worker-pwa .login>p a{color:#17638d}
