@@ -2,3 +2,5 @@
 .install-link{display:block;color:#fff;text-align:center;background:#2177a5;border-radius:10px;padding:13px;text-decoration:none;font-weight:700}
 
 .tablet-direct-link{display:block;color:white;background:#2177a5;border-radius:10px;padding:13px;font-weight:700;text-decoration:none;margin-top:12px}.tablet-feedback{background:#dff4e8;color:#17553c;padding:12px;border-radius:10px;text-align:center;margin:0}.tablet-error{background:#fff0d6;color:#81530b}.tablet-direct{margin:0 auto;width:100%}.tablet-direct input{font-size:16px;text-transform:none}.tablet-direct select{display:block;width:100%;padding:12px;border-radius:8px;font-size:16px;margin-top:6px}.terminal-screen:has(.tablet-direct) .display{display:none}.terminal-screen:has(.tablet-direct) .install-help{display:none}
+
+.tablet-privacy{max-width:100%;font-size:13px;color:#dceef8}.tablet-privacy summary{cursor:pointer;padding:8px}.tablet-privacy p{overflow-wrap:anywhere}.tablet-privacy h3{font-size:14px}
