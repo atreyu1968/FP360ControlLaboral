@@ -87,9 +87,9 @@ try{
  // Validate a real mobile-sized viewport, not a cropped desktop screenshot.
  await emp.setViewportSize({width:390,height:844});await go(emp,'fichaje');
  const nav=emp.locator('.mobile-nav');await nav.waitFor({state:'visible'});
- assert.equal(await emp.locator('#primary-nav').isVisible(),false);
+ await emp.locator('#primary-nav').waitFor({state:'hidden'});
  for(const [width,height] of [[320,568],[360,640],[390,844],[430,932]]){
-   await emp.setViewportSize({width,height});await go(emp,'fichaje');
+   await emp.setViewportSize({width,height});await go(emp,'fichaje');await emp.locator('#primary-nav').waitFor({state:'hidden'});
    const metrics=await emp.evaluate(()=>({w:document.documentElement.scrollWidth,h:document.documentElement.scrollHeight,vw:innerWidth,vh:innerHeight,button:document.querySelector('.clock-button.entry').getBoundingClientRect().bottom,qr:document.querySelector('#qr-open').getBoundingClientRect().bottom,nav:document.querySelector('.mobile-nav').getBoundingClientRect().top}));
    assert.ok(metrics.w<=metrics.vw+1,'horizontal overflow '+JSON.stringify(metrics));
    assert.ok(metrics.h<=metrics.vh+1,'clock screen requires scroll '+JSON.stringify(metrics));
