@@ -13,9 +13,9 @@ if(shell&&nav&&main){
   if(!panels.some(p=>p.id===id))id=panels.some(p=>p.id==='fichaje')?'fichaje':'inicio';
   if(!panels.some(p=>p.id===id))return;
   shell.dataset.view=id;
-  const visible=new Set(groups[id]||[id]);
+  const visible=new Set(narrow.matches&&shell.classList.contains('employee-shell')&&id==='fichaje'?['fichaje']:(groups[id]||[id]));
   panels.forEach(p=>{p.hidden=!visible.has(p.id);});
-  links.forEach(a=>{const on=a.hash==='#'+id;if(on){a.setAttribute('aria-current','page');const d=a.closest('details');if(d)d.open=true;}else a.removeAttribute('aria-current');});
+  links.forEach(a=>{const on=a.hash==='#'+id||(id==='movimientos-hoy'&&a.hash==='#fichaje'&&a.closest('.mobile-nav'));if(on){a.setAttribute('aria-current','page');const d=a.closest('details');if(d)d.open=true;}else a.removeAttribute('aria-current');});
   if(narrow.matches){collapse(true);window.scrollTo(0,0);}
   else if(location.hash)document.getElementById(id)?.scrollIntoView({block:'start'});else window.scrollTo(0,0);
  }
@@ -34,7 +34,7 @@ if(shell&&nav&&main){
  if(toggle){toggle.hidden=false;collapse(narrow.matches);toggle.addEventListener('click',()=>changeMenu(toggle));}
  more?.addEventListener('click',()=>changeMenu(more));
  backdrop?.addEventListener('click',closeMenu);
- narrow.addEventListener('change',()=>collapse(narrow.matches));
+ narrow.addEventListener('change',()=>{collapse(narrow.matches);select();});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&narrow.matches&&!shell.classList.contains('nav-collapsed'))closeMenu();});
  nav.addEventListener('click',e=>{if(e.target.closest('a')&&narrow.matches)collapse(true);});
  shell.querySelector('.mobile-nav')?.addEventListener('click',e=>{const a=e.target.closest('a');if(a&&a.hash===location.hash){collapse(true);window.scrollTo(0,0);}});
