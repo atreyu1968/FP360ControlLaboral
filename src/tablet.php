@@ -43,7 +43,7 @@ function tablet_clock(string $token,array $data):void {
     $password=$data['password']??null;
     $kind=$data['kind']??'';
     $request=$data['request_id']??'';
-    if(!is_string($password)||strlen($password)>72||!is_string($kind)||!is_string($request)||!in_array($kind,['entry','pause','resume','exit'],true)||!throttle_login($email))throw new DomainException('No se pudo identificar al trabajador.');
+    if(!is_string($password)||strlen($password)>72||!is_string($kind)||!is_string($request)||!in_array($kind,['entry','pause','resume','exit'],true)||!throttle_login('tablet-clock:'.$email,'tablet:'.$device['id'],240))throw new DomainException('No se pudo identificar al trabajador.');
     $cid=(int)$device['company_id'];$wid=(int)$device['workplace_id'];
     $u=query("SELECT u.id,u.password_hash FROM users u JOIN employees e ON e.user_id=u.id AND e.company_id=? JOIN memberships m ON m.company_id=e.company_id AND m.user_id=u.id WHERE u.email=? AND u.active=1 AND u.platform_admin=0 AND m.active=1 AND m.role='employee' AND e.workplace_id=? AND (u.company_scope_id=e.company_id OR (u.company_scope_id IS NULL AND (SELECT COUNT(*) FROM memberships z WHERE z.user_id=u.id)=1))",[$cid,$email,$wid])->fetch();
     $ok=password_verify($password,$u['password_hash']??'$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi.');
