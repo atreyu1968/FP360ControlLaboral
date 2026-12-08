@@ -161,7 +161,7 @@ Entre en el dominio configurado con las credenciales creadas por el instalador. 
 
 ## Despliegue en Coolify (piloto)
 
-**Estado a 8/12/2026:** probado en Proxmox, LXC Debian no privilegiado, Coolify 4.7.10 y Docker 29.10.1. Compilación, redes, volúmenes y arranque de MariaDB verificados. Resuelto el disco lleno. El inicializador rechazó claves de 17 caracteres; tras cambiarlas, MariaDB rechaza la autenticación con la nueva contraseña. Pendiente recuperar credenciales, arrancar web/worker, crear administrador y verificar HTTPS externo. Solo datos ficticios.
+**Estado a 8/12/2026:** primer despliegue satisfactorio en Proxmox, LXC Debian no privilegiado, Coolify 4.7.10 y Docker 29.10.1. A las 12:50:41 (Canarias), el registro confirmó MariaDB healthy, inicializador completado, web healthy y worker iniciado; duración 44 segundos desde las 12:49:57. Resueltos el disco lleno y la discrepancia de credenciales. Pendiente crear administrador, verificar HTTPS externo, funcionamiento real y persistencia. Solo datos ficticios.
 
 Esta modalidad es independiente del instalador Ubuntu/systemd. Usar la rama [coolify-pilot](https://github.com/atreyu1968/FP360ControlLaboral/tree/coolify-pilot). No ejecutar los scripts nativos dentro de Docker.
 
@@ -264,7 +264,7 @@ pct exec 100 -- docker inspect --format '{{range .Config.Env}}{{println .}}{{end
 pct exec 100 -- docker exec NOMBRE_DB sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --protocol=socket -uroot -Nse "SELECT 1;"'
 ```
 
-Si falla, detener los redeploys y realizar una rotación coordinada con la contraseña anterior o una recuperación controlada y respaldada. En el piloto se comprobaron cero tablas antes de cambiar las claves; la recuperación aún no está validada. No borrar volúmenes para resolver un error de contraseña.
+Si falla, detener los redeploys y realizar una rotación coordinada con la contraseña anterior o una recuperación controlada y respaldada. En el piloto se comprobaron cero tablas antes de cambiar las claves. Se indicó detener db, guardar una copia fría del volumen y arrancar temporalmente la misma versión de MariaDB con `--skip-grant-tables --skip-networking`, red Docker `none`, volumen existente y usuario mysql. Tras verificar las cuentas root, se indicó ejecutar FLUSH PRIVILEGES y ALTER USER para root@localhost y root@%, usando el nuevo secreto hexadecimal de Coolify sin mostrarlo, detener y retirar el contenedor temporal (sin borrar volúmenes), arrancar db normalmente y comprobar SELECT 1. El operador confirmó la recuperación y el despliegue posterior fue satisfactorio. No se ha inspeccionado directamente la copia ni el resultado de cada comando de recuperación. No arrancar simultáneamente dos servidores MariaDB sobre el mismo volumen. Para instalaciones con datos reales, validar respaldo y procedimiento específico antes de intervenir. No borrar volúmenes para resolver un error de contraseña.
 
 ### 6. Actualizaciones y copias
 
