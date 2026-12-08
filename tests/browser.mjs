@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 const base='http://127.0.0.1:8080';
 await fs.mkdir('test-results',{recursive:true});
-const browser=await chromium.launch({headless:true});
+const browser=await chromium.launch({headless:true,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
 const password='Fictitious-CI-only-123!';
 const errors=[];
 async function context(email){
@@ -84,7 +84,51 @@ try{
  await emp.getByRole('button',{name:'Reanudar jornada'}).click();
  await emp.getByRole('button',{name:'Finalizar jornada'}).click();
  await emp.getByRole('button',{name:'Fichar entrada'}).waitFor();
- await emp.setViewportSize({width:390,height:844});await emp.screenshot({path:'test-results/mobile.png',fullPage:true});
+ // Validate a real mobile-sized viewport, not a cropped desktop screenshot.
+ await emp.setViewportSize({width:390,height:844});await go(emp,'fichaje');
+ const nav=emp.locator('.mobile-nav');await nav.waitFor({state:'visible'});
+ assert.equal(await emp.locator('#primary-nav').isVisible(),false);
+ for(const [width,height] of [[320,568],[360,640],[390,844],[430,932]]){
+   await emp.setViewportSize({width,height});await go(emp,'fichaje');
+   const metrics=await emp.evaluate(()=>({w:document.documentElement.scrollWidth,h:document.documentElement.scrollHeight,vw:innerWidth,vh:innerHeight,button:document.querySelector('.clock-button.entry').getBoundingClientRect().bottom,qr:document.querySelector('#qr-open').getBoundingClientRect().bottom,nav:document.querySelector('.mobile-nav').getBoundingClientRect().top}));
+   assert.ok(metrics.w<=metrics.vw+1,'horizontal overflow '+JSON.stringify(metrics));
+   assert.ok(metrics.h<=metrics.vh+1,'clock screen requires scroll '+JSON.stringify(metrics));
+   assert.ok(metrics.button<metrics.nav&&metrics.qr<metrics.nav,'clock controls obscured '+JSON.stringify(metrics));
+ }
+ await emp.setViewportSize({width:390,height:844});await go(emp,'fichaje');
+ await emp.screenshot({path:'test-results/mobile.png'});
+ await nav.getByRole('button',{name:'Más opciones'}).click();await emp.locator('#primary-nav').waitFor({state:'visible'});
+ await emp.keyboard.press('Escape');assert.equal(await emp.locator('#primary-nav').isVisible(),false);
+ await emp.getByRole('link',{name:'Ver movimientos de hoy'}).click();await emp.locator('#movimientos-hoy').waitFor({state:'visible'});assert.equal(await emp.locator('#fichaje').isVisible(),false);
+ await nav.getByRole('link',{name:'Fichar',exact:true}).click();
+ await nav.getByRole('link',{name:'Horario',exact:true}).click();await emp.locator('#cuadrante').waitFor({state:'visible'});
+ await nav.getByRole('link',{name:'Fichar',exact:true}).click();
+ // Generate an actual signed QR using the company's existing terminal.
+ await go(admin,'terminales');
+ const terminal=admin.locator('.terminal-item').filter({hasText:'CI location'});
+ const terminalLink=await terminal.getByRole('link',{name:'Abrir terminal'}).getAttribute('href');
+ await terminal.locator('input[name=required]').check();
+ await terminal.locator('form').filter({has:admin.locator('input[name=action][value=terminal_policy]')}).getByRole('button',{name:'Guardar',exact:true}).click();
+ await go(admin,'terminales');
+ await go(emp,'fichaje');
+ await employeeCtx.grantPermissions(['camera']);
+ await emp.getByRole('button',{name:'Escanear QR con cámara'}).click();
+ await emp.locator('#qr-dialog[open]').waitFor();
+ await emp.waitForFunction(()=>document.querySelector('#qr-video').srcObject?.getVideoTracks().some(t=>t.readyState==='live'));
+ await emp.screenshot({path:'test-results/mobile-camera.png'});
+ const qr=await admin.request.get(base+terminalLink+'&image=1');assert.equal(qr.status(),200);
+ await emp.locator('#qr-file').setInputFiles({name:'terminal.png',mimeType:'image/png',buffer:await qr.body()});
+ await emp.getByText('QR validado. Selecciona tu movimiento antes de que caduque.',{exact:true}).waitFor();
+ await emp.getByRole('button',{name:'Fichar entrada'}).click();
+ await emp.getByRole('button',{name:'Iniciar descanso'}).waitFor();
+ // A fresh code is required for the next movement.
+ await emp.getByText('Escanea el QR del centro antes de fichar.',{exact:true}).waitFor();
+ await emp.getByRole('button',{name:'Escanear QR con cámara'}).click();
+ const qr2=await admin.request.get(base+terminalLink+'&image=1');
+ await emp.locator('#qr-file').setInputFiles({name:'terminal.png',mimeType:'image/png',buffer:await qr2.body()});
+ await emp.getByText('QR validado. Selecciona tu movimiento antes de que caduque.',{exact:true}).waitFor();
+ await emp.getByRole('button',{name:'Finalizar jornada'}).click();
+ await emp.getByRole('button',{name:'Fichar entrada'}).waitFor();
  await go(emp,'documentos');const doc=emp.locator('article.portal-doc').filter({hasText:'Documento ficticio CI'});
  const downloadPromise=emp.waitForEvent('download');await doc.getByRole('button',{name:'Descargar PDF'}).click();const download=await downloadPromise;assert.match(download.suggestedFilename(),/\.pdf$/);
  await doc.locator('input[name=confirm]').check();await doc.getByRole('button',{name:'Confirmar recepción'}).click();
