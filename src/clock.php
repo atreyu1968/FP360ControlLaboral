@@ -33,7 +33,7 @@ function clock_summary(array $events, int $now, int $from=0): array {
 function clock_duration(int $seconds): string {
     return sprintf('%02d:%02d',intdiv($seconds,3600),intdiv($seconds%3600,60));
 }
-function clock_record(int $company,int $uid,string $kind,string $request,string $terminalToken='',array $location=[]): void {
+function clock_record(int $company,int $uid,string $kind,string $request,string $terminalToken='',array $location=[],string $tabletToken=''): void {
     if (!preg_match('/^[a-f0-9]{32}$/D',$request)) throw new DomainException('Identificador no válido.');
     db()->beginTransaction();
     try {
@@ -45,11 +45,17 @@ function clock_record(int $company,int $uid,string $kind,string $request,string 
             db()->commit(); return;
         }
         $workplace=query('SELECT e.workplace_id,e.remote_allowed,w.qr_required,w.geo_enabled,w.geo_lat,w.geo_lon,w.geo_radius FROM employees e LEFT JOIN workplaces w ON w.company_id=e.company_id AND w.id=e.workplace_id WHERE e.company_id=? AND e.user_id=?',[$company,$uid])->fetch();
-        $channel='web';$terminalWid=null;
+        $channel='web';$terminalWid=null;$deviceId=null;
         $remote=($location['remote']??'')==='1';
         if($remote&&$terminalToken!=='')throw new DomainException('Seleccione una modalidad de fichaje coherente.');
         if($remote&&empty($workplace['remote_allowed']))throw new DomainException('Teletrabajo no autorizado.');
-        if($terminalToken!==''){
+        if($tabletToken!==''){
+            if($remote||$terminalToken!=='')throw new DomainException('Modalidad incompatible.');
+            if(!preg_match('/^[a-f0-9]{64}$/D',$tabletToken))throw new DomainException('Terminal no autorizado.');
+            $d=query('SELECT id,company_id,workplace_id FROM tablet_devices WHERE device_hash=? AND revoked_at IS NULL FOR UPDATE',[hash('sha256',$tabletToken)])->fetch();
+            if(!$d||(int)$d['company_id']!==$company||(int)$d['workplace_id']!==(int)$workplace['workplace_id'])throw new DomainException('Terminal no autorizado para este centro.');
+            $channel='tablet';$terminalWid=(int)$d['workplace_id'];$deviceId=(int)$d['id'];
+        }elseif($terminalToken!==''){
             $claims=terminal_verify($terminalToken,terminal_secret(),time());
             if($claims['company']!==$company || $claims['workplace']!==(int)$workplace['workplace_id'])throw new DomainException('El QR no corresponde a tu centro asignado.');
             $channel='qr';$terminalWid=$claims['workplace'];
@@ -57,11 +63,11 @@ function clock_record(int $company,int $uid,string $kind,string $request,string 
         $history=effective_history($company,$uid);
         $last=$history ? $history[count($history)-1] : null;
         clock_next(clock_state($last['kind']??null),$kind);
-        query('INSERT INTO clock_events(company_id,user_id,kind,recorded_at,request_id,channel,terminal_workplace_id) VALUES(?,?,?,UTC_TIMESTAMP(6),?,?,?)',[$company,$uid,$kind,$request,$channel,$terminalWid]);
+        query('INSERT INTO clock_events(company_id,user_id,kind,recorded_at,request_id,channel,terminal_workplace_id,tablet_device_id) VALUES(?,?,?,UTC_TIMESTAMP(6),?,?,?,?)',[$company,$uid,$kind,$request,$channel,$terminalWid,$deviceId]);
         $eventId=(int)db()->lastInsertId();
-        [$geoStatus,$distance,$accuracy,$radius]=geo_evaluate($workplace,$location,$remote);
+        [$geoStatus,$distance,$accuracy,$radius]=$deviceId!==null?['not_requested',null,null,null]:geo_evaluate($workplace,$location,$remote);
         query('INSERT INTO clock_location(event_id,status,distance_m,accuracy_m,radius_m) VALUES(?,?,?,?,?)',[$eventId,$geoStatus,$distance,$accuracy,$radius]);
-        audit($company,$uid,'clock.'.$kind,['event_id'=>$eventId,'channel'=>$channel,'workplace'=>$terminalWid,'location'=>$geoStatus]);
+        audit($company,$uid,'clock.'.$kind,['event_id'=>$eventId,'channel'=>$channel,'workplace'=>$terminalWid,'device'=>$deviceId,'location'=>$geoStatus]);
         db()->commit();
     } catch(Throwable $e) { if(db()->inTransaction()) db()->rollBack(); throw $e; }
 }
