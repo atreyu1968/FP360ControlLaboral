@@ -4,7 +4,7 @@
  if(!dialog||!open||!video||!status||!form||!file||!start)return;
  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
  let stream=null,frame=0,last=0,epoch=0,done=false;
- function stop(){epoch++;if(frame)cancelAnimationFrame(frame);frame=0;stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;video.hidden=true;}
+ function stop(){epoch++;if(frame)cancelAnimationFrame(frame);frame=0;stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;video.hidden=true;start.hidden=false;}
  function close(){stop();if(dialog.open)dialog.close();open.focus();}
  function decode(source,w,h){
   if(!w||!h||!ctx||typeof window.jsQR!=='function')return null;
@@ -30,7 +30,7 @@
    const acquired=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
    if(current!==epoch||!dialog.open){acquired.getTracks().forEach(t=>t.stop());return;}
    stream=acquired;video.srcObject=stream;video.hidden=false;await video.play();
-   status.textContent='Enfoque el QR del centro dentro del visor.';last=0;frame=requestAnimationFrame(scan);
+   status.textContent='Enfoque el QR del centro dentro del visor.';start.hidden=true;last=0;frame=requestAnimationFrame(scan);
   }catch{if(current===epoch){stop();status.textContent='No se ha podido abrir la cámara. Revise permisos o use una fotografía del QR.';}}
   finally{start.disabled=false;}
  }
