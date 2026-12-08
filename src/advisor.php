@@ -17,6 +17,7 @@ function advisor_grant(int $cid,int $actor,array $data):void{
             if(!$u||!$u['active']||$u['platform_admin'])throw new DomainException('No se puede delegar a esta cuenta.');
             $uid=(int)$u['id'];
         }
+        if(query('SELECT company_id FROM memberships WHERE user_id=? AND company_id<>? LIMIT 1',[$uid,$cid])->fetch())throw new DomainException('No se puede utilizar esta cuenta. Solicite una cuenta exclusiva de la empresa.');
         if($uid===$actor)throw new DomainException('No puede delegarse a sí mismo.');
         $m=query('SELECT role,active FROM memberships WHERE company_id=? AND user_id=? FOR UPDATE',[$cid,$uid])->fetch();
         if($m&&$m['role']!=='advisor')throw new DomainException('Ya existe una afiliación de otro tipo. No se modificará.');
