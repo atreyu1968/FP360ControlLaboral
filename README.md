@@ -8,7 +8,7 @@
 <p align="center">Plataforma multiempresa autohospedada, accesible desde ordenador, tableta y teléfono móvil.</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/versión-0.9.8--dev-2177a5" alt="Versión 0.9.8-dev">
+  <img src="https://img.shields.io/badge/versión-0.9.9--dev-2177a5" alt="Versión 0.9.9-dev">
   <img src="https://img.shields.io/badge/PHP-8.3-777BB4" alt="PHP 8.3">
   <img src="https://img.shields.io/badge/MariaDB-base_de_datos-003545" alt="MariaDB">
   <img src="https://img.shields.io/badge/Ubuntu-24.04_LTS-E95420" alt="Ubuntu 24.04 LTS">
@@ -62,6 +62,19 @@ El lector QR intenta utilizar la cámara trasera y permite usar una fotografía 
 El administrador de plataforma configura el remitente, guarda la clave API cifrada, solicita una prueba a su propia cuenta y activa o desactiva el envío periódico. Los estados de cola de la captura son de prueba; no acreditan correos reales enviados ni entregados.
 
 **Evidencia:** [ejecución satisfactoria de integración y navegador](https://github.com/atreyu1968/FP360ControlLaboral/actions/runs/47680103151) · [publicación de las cuatro capturas en el repositorio](https://github.com/atreyu1968/FP360ControlLaboral/actions/runs/47680421796). Las imágenes PNG de escritorio y móviles se conservan en [docs/screenshots](docs/screenshots) para no depender de la caducidad de los artefactos de CI.
+
+## Aplicaciones independientes (0.9.9-dev)
+
+| Aplicación | Ruta del dominio de instalación | Uso |
+|---|---|---|
+| Administración | `/` | Superadministrador, administración de empresa y perfiles autorizados |
+| FP360 Trabajador | `/worker/` | PWA exclusiva para trabajadores, navegación móvil inferior |
+| Instalar FP360 Trabajador | `/worker/install.php` | Página pública para instalación Android/iPhone |
+| FP360 Terminal QR | `/tablet/` | PWA dedicada a una tableta de un centro, sin sesión administrativa |
+
+El administrador de empresa entra en Registro horario > Terminales QR, selecciona centro y nombre de dispositivo y genera un código de activación de un solo uso, válido durante diez minutos. Instale primero la PWA de tableta y vincúlela desde la aplicación instalada. Los dispositivos pueden revocarse individualmente. El terminal renueva el QR cada 30 segundos, oculta la imagen si falla la conexión, no descarga datos de empleados y no necesita cuenta de administrador. Los QR ya emitidos pueden seguir siendo válidos hasta su caducidad (90 segundos). El permiso para mantener la pantalla encendida depende del dispositivo y navegador.
+
+Los manifiestos e iconos de trabajador y tableta son independientes. Las funciones existentes del trabajador se mantienen en el ámbito de su PWA; no se amplían los permisos del servidor. Requiere HTTPS y conexión. La instalación y lectura óptica deben verificarse en dispositivos Android/iOS reales; véase [guía de instalación de las PWA](docs/pwa-dispositivos.md).
 
 ## Funcionalidades
 
