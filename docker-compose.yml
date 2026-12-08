@@ -1,0 +1,60 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 45s
+    environment:
+      FP360_DSN: "mysql:host=db;dbname=fp360_laboral;charset=utf8mb4"
+      FP360_DB_USER: fp360_app
+      FP360_DB_PASSWORD: ${SERVICE_PASSWORD_64_FP360_APP:?}
+      FP360_DB_ROOT_PASSWORD: ${SERVICE_PASSWORD_64_FP360_ROOT:?}
+      FP360_DOCUMENT_ROOT: /var/lib/fp360/documents
+      FP360_PUBLIC_ORIGIN: ${FP360_PUBLIC_ORIGIN:?}
+      FP360_TERMINAL_SECRET: ${SERVICE_PASSWORD_64_FP360_SECRET:?}
+      FP360_ADMIN_EMAIL: ${FP360_ADMIN_EMAIL:-}
+      FP360_ADMIN_NAME: ${FP360_ADMIN_NAME:-}
+      FP360_ADMIN_PASSWORD: ${FP360_ADMIN_PASSWORD:-}
+    expose:
+      - "80"
+    volumes:
+      - fp360-data:/var/lib/fp360
+      - fp360-backups:/var/backups/fp360
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1/health.php"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 180s
+    networks:
+      - default
+      - database
+  db:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: fp360_laboral
+      MARIADB_ROOT_PASSWORD: ${SERVICE_PASSWORD_64_FP360_ROOT:?}
+      MARIADB_ROOT_HOST: "%"
+    volumes:
+      - fp360-db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+    networks:
+      - database
+networks:
+  database:
+    internal: true
+volumes:
+  fp360-data:
+  fp360-backups:
+  fp360-db:
