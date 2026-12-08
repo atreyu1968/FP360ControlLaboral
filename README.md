@@ -8,7 +8,7 @@
 <p align="center">Plataforma multiempresa autohospedada, accesible desde ordenador, tableta y teléfono móvil.</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/versión-0.9.9--dev-2177a5" alt="Versión 0.9.9-dev">
+  <img src="https://img.shields.io/badge/versión-0.9.9.1--dev-2177a5" alt="Versión 0.9.9.1-dev">
   <img src="https://img.shields.io/badge/PHP-8.3-777BB4" alt="PHP 8.3">
   <img src="https://img.shields.io/badge/MariaDB-base_de_datos-003545" alt="MariaDB">
   <img src="https://img.shields.io/badge/Ubuntu-24.04_LTS-E95420" alt="Ubuntu 24.04 LTS">
@@ -63,7 +63,7 @@ El administrador de plataforma configura el remitente, guarda la clave API cifra
 
 **Evidencia:** [ejecución satisfactoria de integración y navegador](https://github.com/atreyu1968/FP360ControlLaboral/actions/runs/47680103151) · [publicación de las cuatro capturas en el repositorio](https://github.com/atreyu1968/FP360ControlLaboral/actions/runs/47680421796). Las imágenes PNG de escritorio y móviles se conservan en [docs/screenshots](docs/screenshots) para no depender de la caducidad de los artefactos de CI.
 
-## Aplicaciones independientes (0.9.9-dev)
+## Aplicaciones independientes (0.9.9.1-dev)
 
 | Aplicación | Ruta del dominio de instalación | Uso |
 |---|---|---|
