@@ -1,0 +1,19 @@
+{
+  "id": "/worker/",
+  "name": "FP360 Trabajador",
+  "short_name": "FP360 Fichar",
+  "lang": "es",
+  "start_url": "/worker/",
+  "scope": "/worker/",
+  "display": "standalone",
+  "background_color": "#edf2f6",
+  "theme_color": "#17334f",
+  "icons": [
+    {
+      "src": "/assets/worker-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
