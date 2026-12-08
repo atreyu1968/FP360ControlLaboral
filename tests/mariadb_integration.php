@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 // Only against a disposable, empty database explicitly named fp360_ci.
-foreach(['bootstrap','clock','corrections','terminal','schedules','leave','time_bank','reports','portal','projects','integration','employee_profile','analytics','planning','staff_admin','photos','location','staff_xlsx','report_xlsx','brand_logo','notification_mail','advisor','resend'] as $m)require __DIR__.'/../src/'.$m.'.php';
+foreach(['bootstrap','clock','corrections','terminal','schedules','leave','time_bank','reports','portal','projects','integration','employee_profile','analytics','planning','staff_admin','photos','location','staff_xlsx','report_xlsx','brand_logo','notification_mail','advisor','resend','company_admin'] as $m)require __DIR__.'/../src/'.$m.'.php';
 if(getenv('FP360_CI')!=='1'||db()->query('SELECT DATABASE()')->fetchColumn()!=='fp360_ci')throw new RuntimeException('Disposable CI database required');
 function check(bool $ok,string $label):void{if(!$ok)throw new RuntimeException($label);echo "OK: $label\n";}
 function reject(callable $fn,string $label):void{try{$fn();}catch(DomainException $e){echo "OK: $label\n";return;}throw new RuntimeException($label);}
@@ -153,21 +153,39 @@ check(report_access_check($c1,$ad,$today,$today)['role']==='advisor','advisor au
 reject(fn()=>profile_load($c1,$ad,$u1),'advisor private profile denied');
 reject(fn()=>portal_document($c1,$ad,1),'advisor document denied');
 reject(fn()=>advisor_grant($c1,$admin,['mode'=>'existing','email'=>'one@example.invalid']),'advisor cannot replace employee role');
-query("INSERT INTO memberships(company_id,user_id,role) VALUES(?,?,'company_admin')",[$c2,$admin]);
-advisor_grant($c2,$admin,['mode'=>'existing','email'=>'advisor@example.invalid']);
-check(current_membership($ad,$c2)['role']==='advisor','advisor second delegation');
+$admin2=newuser('manager-b@example.invalid');
+query("INSERT INTO memberships(company_id,user_id,role) VALUES(?,?,'company_admin')",[$c2,$admin2]);
+reject(fn()=>advisor_grant($c2,$admin2,['mode'=>'existing','email'=>'advisor@example.invalid']),'advisor account cannot cross companies');
 advisor_revoke($c1,$admin,$ad);
-check(current_membership($ad,$c1)===null&&current_membership($ad,$c2)!==null,'advisor selective revocation');
+check(current_membership($ad,$c1)===null&&current_membership($ad,$c2)===null,'advisor revoked');
+check(account_company($admin)===$c1&&account_company($admin2)===$c2,'one company per manager');
+reject(fn()=>platform_companies($admin),'manager cannot list companies');
+reject(fn()=>platform_enter_company($u1,$c2),'employee cannot switch companies');
+reject(fn()=>platform_create_company($admin,[]),'manager cannot create companies');
+$super=newuser('super@example.invalid');query('UPDATE users SET platform_admin=1 WHERE id=?',[$super]);
+check(count(platform_companies($super))===2,'superadmin global directory');
+$legacy=newuser('legacy@example.invalid');
+query("INSERT INTO memberships(company_id,user_id,role) VALUES(?,?,'advisor'),(?,?,'advisor')",[$c1,$legacy,$c2,$legacy]);
+check(account_company($legacy)===null&&current_membership($legacy,$c1)===null&&current_membership($legacy,$c2)===null,'ambiguous legacy account blocked');
+check(count(platform_scope_conflicts($super))===2,'legacy conflict listed only for superadmin');
+platform_resolve_scope($super,$legacy,$c1);
+check(account_company($legacy)===$c1&&current_membership($legacy,$c1)!==null&&current_membership($legacy,$c2)===null,'legacy scope resolved without removing history');
+check((int)query('SELECT COUNT(*) FROM memberships WHERE user_id=?',[$legacy])->fetchColumn()===2,'legacy memberships preserved');
+check(platform_enter_company($super,$c1)['role']==='company_admin','superadmin explicit company access');
+check(platform_enter_company($super,$c2)['role']==='company_admin','superadmin second company access');
+$newCompany=platform_create_company($super,['name'=>'CI Empresa nueva','timezone'=>'Atlantic/Canary','admin_name'=>'CI admin','admin_email'=>'new-manager@example.invalid','admin_password'=>'Fictitious-CI-only-123!']);
+$newAdmin=(int)query("SELECT id FROM users WHERE email='new-manager@example.invalid'")->fetchColumn();
+check(account_company($newAdmin)===$newCompany&&current_membership($newAdmin,$c1)===null,'independent company administrator');
+reject(fn()=>platform_add_admin($admin,$c2,[]),'company manager cannot create other company administrator');
 $fake='re_fake_ci_not_a_real_key_123456';
 reject(fn()=>resend_save($u1,['sender_name'=>'Demo','sender_email'=>'sender@example.invalid','api_key'=>$fake]),'employee cannot configure Resend');
 reject(fn()=>resend_save($admin,['sender_name'=>'Demo','sender_email'=>'sender@example.invalid','api_key'=>$fake]),'company admin cannot configure global Resend');
-query('UPDATE users SET platform_admin=1 WHERE id=?',[$admin]);
-resend_save($admin,['sender_name'=>'FP360 Demo','sender_email'=>'sender@example.invalid','api_key'=>$fake]);
+resend_save($super,['sender_name'=>'FP360 Demo','sender_email'=>'sender@example.invalid','api_key'=>$fake]);
 $cfg=resend_config();check($cfg!==null&&!$cfg['enabled'],'Resend disabled by default');
 check(!str_contains($cfg['encrypted_key'],$fake)&&resend_unseal($cfg['encrypted_key'])===$fake,'API key encrypted and recoverable');
-resend_save($admin,['sender_name'=>'FP360 Demo','sender_email'=>'sender@example.invalid','api_key'=>'','enabled'=>'1']);
+resend_save($super,['sender_name'=>'FP360 Demo','sender_email'=>'sender@example.invalid','api_key'=>'','enabled'=>'1']);
 check(resend_unseal(resend_config()['encrypted_key'])===$fake,'blank key preserves stored key');
-resend_disable($admin);check(!resend_config()['enabled'],'sending disabled');
+resend_disable($super);check(!resend_config()['enabled'],'sending disabled');
 check(resend_result(200,'{"id":"demo-id"}')['state']==='accepted','Resend response accepted');
 check(resend_result(401,'{}')['state']==='failed','Resend auth rejection');
 check(resend_result(0,'')['state']==='sending','ambiguous network outcome');
