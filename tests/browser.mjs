@@ -115,6 +115,7 @@ try{
  await emp.getByRole('button',{name:'Escanear QR con cámara'}).click();
  await emp.locator('#qr-dialog[open]').waitFor();
  await emp.waitForFunction(()=>document.querySelector('#qr-video').srcObject?.getVideoTracks().some(t=>t.readyState==='live'));
+ await emp.getByText('Enfoque el QR del centro dentro del visor.',{exact:true}).waitFor();
  await emp.screenshot({path:'test-results/mobile-camera.png'});
  const qr=await admin.request.get(base+terminalLink+'&image=1');assert.equal(qr.status(),200);
  await emp.locator('#qr-file').setInputFiles({name:'terminal.png',mimeType:'image/png',buffer:await qr.body()});
