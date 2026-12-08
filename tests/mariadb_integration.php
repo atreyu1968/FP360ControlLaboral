@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 // Only against a disposable, empty database explicitly named fp360_ci.
-foreach(['bootstrap','clock','corrections','terminal','schedules','leave','time_bank','reports','portal','projects','integration','employee_profile','analytics','planning','staff_admin','photos','location','staff_xlsx','report_xlsx','brand_logo','notification_mail','advisor','resend','company_admin'] as $m)require __DIR__.'/../src/'.$m.'.php';
+foreach(['bootstrap','clock','corrections','terminal','schedules','leave','time_bank','reports','portal','projects','integration','employee_profile','analytics','planning','staff_admin','photos','location','staff_xlsx','report_xlsx','brand_logo','notification_mail','advisor','resend','company_admin','tablet'] as $m)require __DIR__.'/../src/'.$m.'.php';
 if(getenv('FP360_CI')!=='1'||db()->query('SELECT DATABASE()')->fetchColumn()!=='fp360_ci')throw new RuntimeException('Disposable CI database required');
 function check(bool $ok,string $label):void{if(!$ok)throw new RuntimeException($label);echo "OK: $label\n";}
 function reject(callable $fn,string $label):void{try{$fn();}catch(DomainException $e){echo "OK: $label\n";return;}throw new RuntimeException($label);}
@@ -202,4 +202,12 @@ check(resend_result(0,'')['state']==='sending','ambiguous network outcome');
 check(resend_result(429,'{}')['state']==='sending','rate limit not blindly retried');
 $bad=base64_decode($cfg['encrypted_key']);$bad[15]=chr(ord($bad[15])^1);
 reject(fn()=>resend_unseal(base64_encode($bad)),'tampered secret rejected');
+$pair=tablet_issue($c1,$admin,['name'=>'CI tablet','workplace'=>$wid]);
+reject(fn()=>tablet_issue($c1,$u1,['name'=>'Bad','workplace'=>$wid]),'employee cannot issue tablet');
+reject(fn()=>tablet_issue($c2,$admin2,['name'=>'Bad','workplace'=>$wid]),'foreign centre pairing denied');
+$deviceToken=tablet_pair($pair);$device=tablet_auth($deviceToken);
+check($device&&(int)$device['company_id']===$c1&&(int)$device['workplace_id']===$wid,'tablet restricted to centre');
+reject(fn()=>tablet_pair($pair),'pairing code one use');
+reject(fn()=>tablet_revoke($c2,$admin2,(int)$device['id']),'foreign revocation denied');
+tablet_revoke($c1,$admin,(int)$device['id']);check(tablet_auth($deviceToken)===null,'tablet credential revoked');
 echo "MariaDB integration checks completed\n";
