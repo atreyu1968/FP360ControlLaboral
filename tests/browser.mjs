@@ -15,25 +15,35 @@ async function context(email){
  await page.locator('input[name=email]').fill(email);
  await page.locator('input[name=password]').fill(password);
  await page.getByRole('button',{name:'Iniciar sesión'}).click();
- await page.locator('nav a[href="#empresa"]').click();
- await page.locator('#empresa select').selectOption({label:'Demo A'});
- await page.locator('#empresa button').click();
+ await page.locator('.intro').waitFor({state:'attached'});
+
  return {ctx,page};
 }
 const go=async(p,id)=>{await p.goto(base+'/#'+id);await p.locator('#'+id).waitFor({state:'visible'});};
 const form=(p,action)=>p.locator('form').filter({has:p.locator('input[name=action][value="'+action+'"]')});
 try{
- const {ctx:adminCtx,page:admin}=await context('manager@example.invalid');
- await go(admin,'correo');
- const config=form(admin,'resend_save');await config.locator('input[name=sender_name]').fill('FP360 CI');
+ const {ctx:superCtx,page:superPage}=await context('super@example.invalid');
+ await go(superPage,'empresa');
+ await superPage.getByRole('cell',{name:'Demo A',exact:true}).waitFor();await superPage.getByRole('cell',{name:'Demo B',exact:true}).waitFor();
+ await superPage.screenshot({path:'test-results/superadmin.png'});
+ const otherCompany=await superPage.locator('#empresa tbody tr').filter({hasText:'Demo B'}).locator('input[name=company]').first().inputValue();
+ await go(superPage,'correo');
+ const config=form(superPage,'resend_save');await config.locator('input[name=sender_name]').fill('FP360 CI');
  await config.locator('input[name=sender_email]').fill('sender@example.invalid');
  const fake='re_browser_fixture_not_real_123456';
  await config.locator('input[name=api_key]').fill(fake);
  await config.getByRole('button',{name:'Guardar configuración'}).click();
- await admin.getByText('Configuración guardada.',{exact:true}).waitFor();
+ await superPage.getByText('Configuración guardada.',{exact:true}).waitFor();
  assert.equal(await config.locator('input[name=api_key]').inputValue(),'');
- assert.ok(!(await admin.content()).includes(fake));
- await admin.screenshot({path:'test-results/resend.png',fullPage:true});
+ assert.ok(!(await superPage.content()).includes(fake));
+ await superPage.screenshot({path:'test-results/resend.png',fullPage:true});
+ const {ctx:adminCtx,page:admin}=await context('manager@example.invalid');
+ assert.equal(await admin.locator('#empresa,#nueva-empresa,#correo').count(),0);
+ assert.ok(!(await admin.content()).includes('Demo B'));
+ const csrf=await admin.locator('input[name=csrf]').first().inputValue();
+ await admin.request.post(base,{form:{csrf,action:'select_company',company:otherCompany}});
+ await admin.request.post(base,{form:{csrf,action:'create_company',name:'Unauthorized'}});
+ await go(admin,'inicio');assert.ok(!(await admin.content()).includes('Demo B'));assert.equal(await admin.locator('#empresa').count(),0);
  await go(admin,'inicio');await admin.screenshot({path:'test-results/admin.png',fullPage:true});
  await go(admin,'plantilla');
  const link=admin.locator('#plantilla tbody tr').filter({hasText:'one@example.invalid'}).locator('a');
@@ -79,6 +89,10 @@ try{
  await admin.goto(base+'/staff.php');await form(admin,'logo_remove').locator('input[name=confirm]').check();await form(admin,'logo_remove').getByRole('button',{name:'Retirar logotipo'}).click();
  assert.equal((await admin.request.get(base+logo)).status(),404);
  const {ctx:employeeCtx,page:emp}=await context('one@example.invalid');
+ assert.equal(await emp.locator('#empresa,#nueva-empresa,#correo').count(),0);
+ assert.ok(!(await emp.content()).includes('Demo B'));
+ const empCsrf=await emp.locator('input[name=csrf]').first().inputValue();
+ const deny=await emp.request.post(base,{form:{csrf:empCsrf,action:'select_company',company:otherCompany}});assert.match(await deny.text(),/exclusiva del superadministrador/);
  await go(emp,'fichaje');await emp.getByRole('button',{name:'Fichar entrada'}).click();
  await emp.getByRole('button',{name:'Iniciar descanso'}).click();
  await emp.getByRole('button',{name:'Reanudar jornada'}).click();
@@ -147,6 +161,6 @@ try{
  await admin.goto(base+profileURL);await form(admin,'photo_remove').locator('input[name=confirm]').check();await form(admin,'photo_remove').getByRole('button',{name:'Eliminar fotografía',exact:true}).click();
  assert.equal((await admin.request.get(base+src)).status(),404);
  assert.deepEqual(errors,[]);
- await adminCtx.close();await employeeCtx.close();
+ await superCtx.close();await adminCtx.close();await employeeCtx.close();
  console.log('Browser checks passed: login, directory, photo, documents, clock, messages, reports, analytics, planning and authorization.');
 }finally{await browser.close();}
