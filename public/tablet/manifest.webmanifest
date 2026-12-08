@@ -1,0 +1,19 @@
+{
+  "id": "/tablet/",
+  "name": "FP360 Terminal QR",
+  "short_name": "FP360 QR",
+  "lang": "es",
+  "start_url": "/tablet/",
+  "scope": "/tablet/",
+  "display": "standalone",
+  "background_color": "#122b43",
+  "theme_color": "#122b43",
+  "icons": [
+    {
+      "src": "/assets/tablet-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
