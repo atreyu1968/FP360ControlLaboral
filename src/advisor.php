@@ -11,7 +11,7 @@ function advisor_grant(int $cid,int $actor,array $data):void{
         if($mode==='new'){
             if($u)throw new DomainException('No se pudo crear esta cuenta. Si ya existe, utilice la delegación a cuenta existente.');
             $name=checked_text($data['name']??'',180);$password=checked_password($data['password']??'');
-            query('INSERT INTO users(email,name,password_hash) VALUES(?,?,?)',[$email,$name,hash_password($password)]);
+            query('INSERT INTO users(email,name,password_hash,company_scope_id) VALUES(?,?,?,?)',[$email,$name,hash_password($password),$cid]);
             $uid=(int)db()->lastInsertId();
         }else{
             if(!$u||!$u['active']||$u['platform_admin'])throw new DomainException('No se puede delegar a esta cuenta.');
