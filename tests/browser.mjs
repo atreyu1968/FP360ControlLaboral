@@ -136,8 +136,8 @@ try{
  await tabletPage.locator('#tablet-qr').waitFor({state:'visible'});
  assert.equal(await tabletPage.locator('link[rel=manifest]').getAttribute('href'),'/tablet/manifest.webmanifest');
  assert.equal((await tabletCtx.request.get(base+'/tablet/qr.php')).status(),200);
- assert.equal((await tabletCtx.request.get(base+'/staff.php')).status(),403);
  assert.ok(!(await tabletCtx.cookies()).some(c=>c.name==='FP360SESSION'));
+ assert.equal((await tabletCtx.request.get(base+'/staff.php')).status(),403);
  await tabletPage.screenshot({path:'test-results/tablet.png'});
  const qrFromTablet=()=>tabletCtx.request.get(base+'/tablet/qr.php');
  assert.equal(await emp.locator('link[rel=manifest]').getAttribute('href'),'/worker/manifest.webmanifest');
