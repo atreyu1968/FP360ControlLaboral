@@ -6,11 +6,11 @@ if(shell&&nav&&main){
  const more=document.getElementById('mobile-more'),backdrop=shell.querySelector('.mobile-backdrop');
  const narrow=matchMedia('(max-width:850px)');
  let opener=null;
- const groups={inicio:['inicio','presencia'],fichaje:['fichaje','movimientos-hoy'],incidencias:['incidencias','incidencias-list'],plantilla:['plantilla','alta-empleado'],empresa:['empresa','nueva-empresa','centros']};
+ const groups={inicio:['inicio','presencia'],fichaje:['fichaje','movimientos-hoy'],incidencias:['incidencias','incidencias-list'],plantilla:['plantilla','alta-empleado'],empresa:['empresa','cuentas-pendientes']};
  function select(){
   let id=location.hash.slice(1);
   if(!id){try{id=sessionStorage.getItem('fp360-return-view')||'';sessionStorage.removeItem('fp360-return-view');}catch{}}
-  if(!panels.some(p=>p.id===id))id=panels.some(p=>p.id==='fichaje')?'fichaje':'inicio';
+  if(!panels.some(p=>p.id===id))id=panels.some(p=>p.id==='fichaje')?'fichaje':(shell.dataset.global==='1'?'empresa':'inicio');
   if(!panels.some(p=>p.id===id))return;
   shell.dataset.view=id;
   const visible=new Set(narrow.matches&&shell.classList.contains('employee-shell')&&id==='fichaje'?['fichaje']:(groups[id]||[id]));
