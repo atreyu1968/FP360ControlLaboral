@@ -65,6 +65,7 @@ function clock_record(int $company,int $uid,string $kind,string $request,string 
         clock_next(clock_state($last['kind']??null),$kind);
         query('INSERT INTO clock_events(company_id,user_id,kind,recorded_at,request_id,channel,terminal_workplace_id,tablet_device_id) VALUES(?,?,?,UTC_TIMESTAMP(6),?,?,?,?)',[$company,$uid,$kind,$request,$channel,$terminalWid,$deviceId]);
         $eventId=(int)db()->lastInsertId();
+        if(!empty($workplace['geo_enabled'])&&!privacy_geo_ready($company))$workplace['geo_enabled']=0;
         [$geoStatus,$distance,$accuracy,$radius]=$deviceId!==null?['not_requested',null,null,null]:geo_evaluate($workplace,$location,$remote);
         query('INSERT INTO clock_location(event_id,status,distance_m,accuracy_m,radius_m) VALUES(?,?,?,?,?)',[$eventId,$geoStatus,$distance,$accuracy,$radius]);
         audit($company,$uid,'clock.'.$kind,['event_id'=>$eventId,'channel'=>$channel,'workplace'=>$terminalWid,'device'=>$deviceId,'location'=>$geoStatus]);
