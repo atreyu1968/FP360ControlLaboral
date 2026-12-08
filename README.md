@@ -140,6 +140,12 @@ flowchart TD
 
 ## Instalación
 
+**Dos modalidades independientes:** despliegue Docker Compose desde Coolify o instalación tradicional en LXC Ubuntu. Para Coolify, seleccione el repositorio y la rama main, Build Pack Docker Compose, archivo /docker-compose.yml, dominio HTTPS en el servicio app (puerto 80), configure las variables requeridas y pulse Deploy. Las actualizaciones posteriores se gestionan desde el mismo recurso con Redeploy, preservando los tres volúmenes y secretos. **No sustituya un despliegue existente con datos sin preparar su migración.** Las copias previas y migraciones se ejecutan antes de iniciar la aplicación.
+
+[Guía completa de Coolify](docs/coolify.md) · [Pruebas Docker Compose](https://github.com/atreyu1968/FP360ControlLaboral/actions/workflows/docker.yml).
+
+### Instalación tradicional en LXC
+
 ### Requisitos recomendados
 
 | Recurso | Configuración inicial orientativa |
@@ -191,7 +197,7 @@ No es necesario configurar un servidor SMTP. Los mensajes son genéricos, sin do
 
 ## Actualización y mantenimiento
 
-Desde la consola root del contenedor:
+Para el despliegue LXC tradicional, desde la consola root del contenedor (en Coolify utilice Redeploy según la guía):
 
 ```bash
 # Actualización desde GitHub con copia previa
@@ -244,6 +250,7 @@ La seguridad, las obligaciones de registro de jornada, conservación, protecció
 
 | Documento | Contenido |
 |---|---|
+| [Coolify y Docker Compose](docs/coolify.md) | Instalación, variables, volúmenes, actualizaciones y recuperación |
 | [Instalación y mantenimiento](docs/instalacion.md) | Despliegue, túnel, actualización y copias |
 | [Guía de operación](docs/cierre-funcional.md) | Procedimientos para administración, trabajador y asesoría |
 | [Configuración Resend](docs/resend.md) | Correo, seguridad, cola y diagnóstico |
