@@ -202,7 +202,7 @@ try {
                 $workplace=(int)($_POST['workplace']??0);
                 if ($workplace && !query('SELECT id FROM workplaces WHERE company_id=? AND id=?',[$cid,$workplace])->fetch()) throw new DomainException('Centro no autorizado.');
                 db()->beginTransaction();
-                query('INSERT INTO users(email,name,password_hash) VALUES(?,?,?)',[$email,$name,hash_password($password)]);
+                query('INSERT INTO users(email,name,password_hash,company_scope_id) VALUES(?,?,?,?)',[$email,$name,hash_password($password),$cid]);
                 $eid=(int)db()->lastInsertId();
                 query("INSERT INTO memberships(company_id,user_id,role) VALUES(?,?,'employee')",[$cid,$eid]);
                 query('INSERT INTO employees(company_id,user_id,workplace_id,employee_code,department) VALUES(?,?,?,?,?)',[$cid,$eid,$workplace?:null,$code,$department]);
