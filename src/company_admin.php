@@ -38,13 +38,13 @@ function platform_enter_company(int $actor,int $cid):array{
 }
 function platform_scope_conflicts(int $actor):array{
     platform_guard($actor);
-    return query("SELECT u.id,u.name,u.email,c.id AS company_id,c.name AS company_name,m.role,m.active FROM users u JOIN memberships m ON m.user_id=u.id JOIN companies c ON c.id=m.company_id WHERE u.platform_admin=0 AND u.company_scope_id IS NULL AND (SELECT COUNT(*) FROM memberships z WHERE z.user_id=u.id)>1 ORDER BY u.id,c.name")->fetchAll();
+    return query("SELECT u.id,u.name,u.email,c.id AS company_id,c.name AS company_name,m.role,(m.active AND c.active) AS active FROM users u JOIN memberships m ON m.user_id=u.id JOIN companies c ON c.id=m.company_id WHERE u.platform_admin=0 AND u.company_scope_id IS NULL AND (SELECT COUNT(*) FROM memberships z WHERE z.user_id=u.id)>1 ORDER BY u.id,c.name")->fetchAll();
 }
 function platform_resolve_scope(int $actor,int $uid,int $cid):void{
     platform_guard($actor);db()->beginTransaction();try{
         $u=query('SELECT platform_admin,company_scope_id FROM users WHERE id=? FOR UPDATE',[$uid])->fetch();
         if(!$u||$u['platform_admin']||$u['company_scope_id']!==null)throw new DomainException('Cuenta no pendiente de resolución.');
-        if((int)query('SELECT COUNT(*) FROM memberships WHERE user_id=?',[$uid])->fetchColumn()<2||!query('SELECT user_id FROM memberships WHERE user_id=? AND company_id=? AND active=1',[$uid,$cid])->fetch())throw new DomainException('Seleccione una afiliación activa existente.');
+        if((int)query('SELECT COUNT(*) FROM memberships WHERE user_id=?',[$uid])->fetchColumn()<2||!query('SELECT m.user_id FROM memberships m JOIN companies c ON c.id=m.company_id WHERE m.user_id=? AND m.company_id=? AND m.active=1 AND c.active=1',[$uid,$cid])->fetch())throw new DomainException('Seleccione una afiliación activa existente.');
         query('UPDATE users SET company_scope_id=? WHERE id=?',[$cid,$uid]);
         audit($cid,$actor,'company.scope_resolved',['user'=>$uid]);db()->commit();
     }catch(Throwable $e){if(db()->inTransaction())db()->rollBack();throw $e;}
