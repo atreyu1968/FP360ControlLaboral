@@ -5,13 +5,14 @@ const base='http://127.0.0.1:8080';
 await fs.mkdir('test-results',{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
 const password='Fictitious-CI-only-123!';
-const errors=[];
+const errors=[];const workerPages=new WeakSet();
 async function context(email){
  const ctx=await browser.newContext({viewport:{width:1366,height:900},acceptDownloads:true});
  const page=await ctx.newPage();
  page.on('pageerror',e=>errors.push(e.message));
  page.on('response',r=>{if(r.status()>=500&&r.url().startsWith(base))errors.push(r.status()+' '+r.url());});
- await page.goto(base);
+ if(email==='one@example.invalid')workerPages.add(page);
+ await page.goto(base+(workerPages.has(page)?'/worker/':'/'));
  await page.locator('input[name=email]').fill(email);
  await page.locator('input[name=password]').fill(password);
  await page.getByRole('button',{name:'Iniciar sesión'}).click();
@@ -19,7 +20,7 @@ async function context(email){
 
  return {ctx,page};
 }
-const go=async(p,id)=>{await p.goto(base+'/#'+id);await p.locator('#'+id).waitFor({state:'visible'});};
+const go=async(p,id)=>{await p.goto(base+(workerPages.has(p)?'/worker/':'/')+'#'+id);await p.locator('#'+id).waitFor({state:'visible'});};
 const form=(p,action)=>p.locator('form').filter({has:p.locator('input[name=action][value="'+action+'"]')});
 try{
  const {ctx:superCtx,page:superPage}=await context('super@example.invalid');
@@ -121,6 +122,28 @@ try{
  await go(admin,'terminales');
  const terminal=admin.locator('.terminal-item').filter({hasText:'CI location'});
  const terminalLink=await terminal.getByRole('link',{name:'Abrir terminal'}).getAttribute('href');
+ const tabletForm=form(admin,'tablet_issue');
+ await tabletForm.locator('select[name=workplace]').selectOption({label:'CI location'});
+ await tabletForm.locator('input[name=name]').fill('CI Recepción');
+ await tabletForm.getByRole('button',{name:'Generar código de activación'}).click();
+ const pairCode=await admin.locator('#tablet-pair-code').textContent();
+ const tabletCtx=await browser.newContext({viewport:{width:1024,height:768}});
+ const tabletPage=await tabletCtx.newPage();
+ assert.equal((await tabletCtx.request.get(base+'/tablet/qr.php')).status(),403);
+ await tabletPage.goto(base+'/tablet/');
+ await tabletPage.locator('input[name=code]').fill(pairCode);
+ await tabletPage.getByRole('button',{name:'Vincular dispositivo'}).click();
+ await tabletPage.locator('#tablet-qr').waitFor({state:'visible'});
+ assert.equal(await tabletPage.locator('link[rel=manifest]').getAttribute('href'),'/tablet/manifest.webmanifest');
+ assert.equal((await tabletCtx.request.get(base+'/tablet/qr.php')).status(),200);
+ assert.equal((await tabletCtx.request.get(base+'/staff.php')).status(),403);
+ assert.ok(!(await tabletCtx.cookies()).some(c=>c.name==='FP360SESSION'));
+ await tabletPage.screenshot({path:'test-results/tablet.png'});
+ const qrFromTablet=()=>tabletCtx.request.get(base+'/tablet/qr.php');
+ assert.equal(await emp.locator('link[rel=manifest]').getAttribute('href'),'/worker/manifest.webmanifest');
+ assert.ok(new URL(emp.url()).pathname.startsWith('/worker/'));
+ assert.equal((await admin.request.get(base+'/worker/')).status(),403);
+ assert.equal((await admin.request.get(base+'/worker/employee.php')).status(),403);
  await terminal.locator('input[name=required]').check();
  await terminal.locator('form').filter({has:admin.locator('input[name=action][value=terminal_policy]')}).getByRole('button',{name:'Guardar',exact:true}).click();
  await go(admin,'terminales');
@@ -131,7 +154,7 @@ try{
  await emp.waitForFunction(()=>document.querySelector('#qr-video').srcObject?.getVideoTracks().some(t=>t.readyState==='live'));
  await emp.getByText('Enfoque el QR del centro dentro del visor.',{exact:true}).waitFor();
  await emp.screenshot({path:'test-results/mobile-camera.png'});
- const qr=await admin.request.get(base+terminalLink+'&image=1');assert.equal(qr.status(),200);
+ const qr=await qrFromTablet();assert.equal(qr.status(),200);
  await emp.locator('#qr-file').setInputFiles({name:'terminal.png',mimeType:'image/png',buffer:await qr.body()});
  await emp.getByText('QR validado. Selecciona tu movimiento antes de que caduque.',{exact:true}).waitFor();
  await emp.getByRole('button',{name:'Fichar entrada'}).click();
@@ -139,11 +162,16 @@ try{
  // A fresh code is required for the next movement.
  await emp.getByText('Escanea el QR del centro antes de fichar.',{exact:true}).waitFor();
  await emp.getByRole('button',{name:'Escanear QR con cámara'}).click();
- const qr2=await admin.request.get(base+terminalLink+'&image=1');
+ const qr2=await qrFromTablet();
  await emp.locator('#qr-file').setInputFiles({name:'terminal.png',mimeType:'image/png',buffer:await qr2.body()});
  await emp.getByText('QR validado. Selecciona tu movimiento antes de que caduque.',{exact:true}).waitFor();
  await emp.getByRole('button',{name:'Finalizar jornada'}).click();
  await emp.getByRole('button',{name:'Fichar entrada'}).waitFor();
+ await go(admin,'terminales');
+ const td=admin.locator('tr').filter({hasText:'CI Recepción'});
+ await td.locator('input[type=checkbox]').check();await td.getByRole('button',{name:'Revocar dispositivo'}).click();
+ assert.equal((await tabletCtx.request.get(base+'/tablet/qr.php')).status(),403);
+ await tabletCtx.close();
  await go(emp,'documentos');const doc=emp.locator('article.portal-doc').filter({hasText:'Documento ficticio CI'});
  const downloadPromise=emp.waitForEvent('download');await doc.getByRole('button',{name:'Descargar PDF'}).click();const download=await downloadPromise;assert.match(download.suggestedFilename(),/\.pdf$/);
  await doc.locator('input[name=confirm]').check();await doc.getByRole('button',{name:'Confirmar recepción'}).click();
