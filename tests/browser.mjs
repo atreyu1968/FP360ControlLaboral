@@ -6,13 +6,13 @@ await fs.mkdir('test-results',{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
 const password='Fictitious-CI-only-123!';
 const errors=[];const workerPages=new WeakSet();
-async function context(email){
+async function context(email,legacyEntry=false){
  const ctx=await browser.newContext({viewport:{width:1366,height:900},acceptDownloads:true});
  const page=await ctx.newPage();
  page.on('pageerror',e=>errors.push(e.message));
  page.on('response',r=>{if(r.status()>=500&&r.url().startsWith(base))errors.push(r.status()+' '+r.url());});
  if(email==='one@example.invalid')workerPages.add(page);
- await page.goto(base+(workerPages.has(page)?'/worker/':'/'));
+ await page.goto(base+(workerPages.has(page)&&!legacyEntry?'/worker/':'/'));
  await page.locator('input[name=email]').fill(email);
  await page.locator('input[name=password]').fill(password);
  await page.getByRole('button',{name:'Iniciar sesión'}).click();
@@ -89,7 +89,14 @@ try{
  await go(admin,'informes');await admin.getByRole('button',{name:'Ver / imprimir PDF'}).click();await admin.locator('.report-brand img.company-logo').waitFor();
  await admin.goto(base+'/staff.php');await form(admin,'logo_remove').locator('input[name=confirm]').check();await form(admin,'logo_remove').getByRole('button',{name:'Retirar logotipo'}).click();
  assert.equal((await admin.request.get(base+logo)).status(),404);
+ const legacyWorker=await context('one@example.invalid',true);
+ await legacyWorker.page.waitForURL('**/worker/#fichaje');
+ assert.equal(await legacyWorker.page.locator('form input[name=action][value=select_company],#empresa,#nueva-empresa').count(),0);
+ await legacyWorker.page.locator('#fichaje').waitFor({state:'visible'});
+ await legacyWorker.ctx.close();
  const {ctx:employeeCtx,page:emp}=await context('one@example.invalid');
+ await emp.waitForURL('**/worker/#fichaje');
+ assert.equal(await emp.locator('form input[name=action][value=select_company],#empresa,#nueva-empresa').count(),0);
  assert.equal(await emp.locator('#empresa,#nueva-empresa,#correo').count(),0);
  assert.ok(!(await emp.content()).includes('Demo B'));
  const empCsrf=await emp.locator('input[name=csrf]').first().inputValue();
