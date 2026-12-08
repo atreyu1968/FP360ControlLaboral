@@ -8,7 +8,7 @@
 <p align="center">Plataforma multiempresa autohospedada, accesible desde ordenador, tableta y teléfono móvil.</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/versión-0.9.7.2--dev-2177a5" alt="Versión 0.9.7.2-dev">
+  <img src="https://img.shields.io/badge/versión-0.9.8--dev-2177a5" alt="Versión 0.9.8-dev">
   <img src="https://img.shields.io/badge/PHP-8.3-777BB4" alt="PHP 8.3">
   <img src="https://img.shields.io/badge/MariaDB-base_de_datos-003545" alt="MariaDB">
   <img src="https://img.shields.io/badge/Ubuntu-24.04_LTS-E95420" alt="Ubuntu 24.04 LTS">
@@ -28,7 +28,7 @@
 
 ## Capturas de pantalla
 
-Las imágenes siguientes son **capturas reales de la aplicación conectada a una base de datos MariaDB de pruebas**, realizadas por Chromium en GitHub Actions los días 6 y 8 de diciembre de 2026. Los nombres, correos `example.invalid`, imágenes de prueba, recuentos y estados de envío son ficticios. No se han enviado correos reales. No son maquetas ni contienen datos de trabajadores reales.
+Las imágenes siguientes corresponden a revisiones previas de la interfaz y son **capturas reales de la aplicación conectada a una base de datos MariaDB de pruebas**, realizadas por Chromium en GitHub Actions los días 6 y 8 de diciembre de 2026. Los nombres, correos `example.invalid`, imágenes de prueba, recuentos y estados de envío son ficticios. No se han enviado correos reales. No son maquetas ni contienen datos de trabajadores reales.
 
 ### 1. Panel principal y control de presencia
 
@@ -98,14 +98,14 @@ El administrador de plataforma configura el remitente, guarda la clave API cifra
 
 | Perfil | Ámbito |
 |---|---|
-| Administrador de plataforma | Creación de empresas, diagnóstico y configuración global de Resend. |
-| Administrador de empresa | Organización, altas, importación, políticas, imagen corporativa y delegaciones. |
+| Superadministrador | Único perfil con directorio global, creación de empresas y administradores propios, acceso explícito a empresas, diagnóstico y Resend. |
+| Administrador de empresa | Gestión exclusivamente de su empresa, sin selector ni directorio de empresas. |
 | Recursos Humanos | Gestión autorizada de personal, planificación, solicitudes, documentos e informes. |
 | Trabajador | Su propio fichaje, ficha, horario, solicitudes, documentos e informes. |
-| Asesoría | Consulta y exportación de jornada de las empresas que le hayan delegado acceso. |
+| Asesoría | Consulta y exportación de jornada de una única empresa autorizada por cuenta. |
 | Inspección / auditoría | Consulta temporal de registros dentro del periodo autorizado. |
 
-La navegación y ocultación de secciones no sustituyen los controles de autorización en el servidor.
+Cada cuenta ordinaria queda vinculada a una única empresa. El acceso es directo después de iniciar sesión, sin selector de empresas. La migración 019 asigna cuentas con una única afiliación previa y bloquea las ambiguas hasta que el superadministrador las vincule expresamente desde el panel global. No se eliminan afiliaciones ni registros históricos. Los permisos se comprueban en servidor, no únicamente mediante ocultación visual.
 
 ## Arquitectura
 
@@ -159,7 +159,7 @@ Configure el dominio en el túnel existente de Cloudflare hacia la IP privada de
 
 ### 3. Primer acceso
 
-Entre en el dominio configurado con las credenciales creadas por el instalador. Cree una empresa, selecciónela y configure centros, plantilla, horarios y permisos. Para las pruebas utilice exclusivamente datos ficticios.
+Entre como superadministrador con las credenciales creadas por el instalador. Desde Administración global · Empresas cree la empresa junto a su administrador independiente. Inicie sesión con esa nueva cuenta para configurar centros, plantilla, horarios y permisos. El superadministrador puede entrar explícitamente en una empresa desde el directorio global y volver al panel global. Para las pruebas utilice exclusivamente datos ficticios.
 
 [Guía completa de instalación y mantenimiento](docs/instalacion.md).
 
