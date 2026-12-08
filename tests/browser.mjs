@@ -63,6 +63,14 @@ try{
  }
  await admin.screenshot({path:'test-results/install-apps.png',fullPage:true});
  assert.equal((await admin.request.get(base+'/install-qr.php?app=other')).status(),404);
+ await go(admin,'privacidad');
+ const pp=form(admin,'privacy_publish');
+ await pp.locator('input[name=controller]').fill('Empresa ficticia de navegador CI');
+ await pp.locator('input[name=contact]').fill('privacy@example.invalid');
+ for(const [key,value] of Object.entries({purposes:'Registro obligatorio de jornada.',recipients:'Destinatarios autorizados.',retention:'Cuatro años para el registro.',rights:'Contacto de privacidad y AEPD.',location_info:'Información ficticia de ubicación puntual.'}))await pp.locator('textarea[name='+key+']').fill(value);
+ await pp.locator('input[name=confirm]').check();
+ await pp.getByRole('button',{name:'Publicar nueva versión'}).click();
+ await admin.locator('#privacidad .privacy-notice').getByText('Empresa ficticia de navegador CI',{exact:true}).waitFor();
  await go(admin,'plantilla');
  const link=admin.locator('#plantilla tbody tr').filter({hasText:'one@example.invalid'}).locator('a');
  const profileURL=await link.getAttribute('href');
@@ -172,6 +180,11 @@ try{
  await terminal.locator('input[name=required]').check();
  await terminal.locator('form').filter({has:admin.locator('input[name=action][value=terminal_policy]')}).getByRole('button',{name:'Guardar',exact:true}).click();
  await go(admin,'terminales');
+ await go(emp,'privacidad');
+ await emp.getByRole('button',{name:'Confirmar recepción de la información'}).click();
+ await emp.getByText('La confirmación acredita únicamente la recepción del aviso.',{exact:false}).waitFor();
+ await emp.locator('#privacidad .staff-notice').waitFor();
+ assert.equal((await emp.request.get(base+'/privacy-version.php?version=1')).status(),403);
  await go(emp,'fichaje');
  await employeeCtx.grantPermissions(['camera']);
  await emp.getByRole('button',{name:'Escanear QR con cámara'}).click();
@@ -192,6 +205,18 @@ try{
  await emp.getByText('QR validado. Selecciona tu movimiento antes de que caduque.',{exact:true}).waitFor();
  await emp.getByRole('button',{name:'Finalizar jornada'}).click();
  await emp.getByRole('button',{name:'Fichar entrada'}).waitFor();
+ // Direct clock without a phone: no employee portal or session on the tablet.
+ for(const kind of ['entry','exit']){
+   await tabletPage.getByRole('link',{name:'Fichar sin móvil'}).click();
+   await tabletPage.locator('.tablet-direct input[name=email]').fill('one@example.invalid');
+   await tabletPage.locator('.tablet-direct input[name=password]').fill(password);
+   await tabletPage.locator('.tablet-direct select[name=kind]').selectOption(kind);
+   if(kind==='entry')await tabletPage.screenshot({path:'test-results/tablet-direct.png'});
+   await tabletPage.getByRole('button',{name:'Registrar movimiento'}).click();
+   await tabletPage.getByText('Movimiento registrado correctamente.',{exact:true}).waitFor();
+   assert.equal(await tabletPage.locator('.tablet-direct').count(),0);
+   assert.ok(!(await tabletPage.content()).includes(password));
+ }
  await go(admin,'terminales');
  const td=admin.locator('tr').filter({hasText:'CI Recepción'});
  await td.locator('input[type=checkbox]').check();await td.getByRole('button',{name:'Revocar dispositivo'}).click();
