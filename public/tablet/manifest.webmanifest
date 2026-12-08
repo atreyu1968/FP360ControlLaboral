@@ -10,9 +10,15 @@
   "theme_color": "#122b43",
   "icons": [
     {
-      "src": "/assets/tablet-icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/assets/pwa-icon.php?app=tablet&size=192",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/pwa-icon.php?app=tablet&size=512",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any"
     }
   ]
