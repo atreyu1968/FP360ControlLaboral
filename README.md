@@ -8,7 +8,7 @@
 <p align="center">Plataforma multiempresa autohospedada, accesible desde ordenador, tableta y teléfono móvil.</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/versión-0.9.9.2--dev-2177a5" alt="Versión 0.9.9.2-dev">
+  <img src="https://img.shields.io/badge/versión-0.9.10--dev-2177a5" alt="Versión 0.9.10-dev">
   <img src="https://img.shields.io/badge/PHP-8.3-777BB4" alt="PHP 8.3">
   <img src="https://img.shields.io/badge/MariaDB-base_de_datos-003545" alt="MariaDB">
   <img src="https://img.shields.io/badge/Ubuntu-24.04_LTS-E95420" alt="Ubuntu 24.04 LTS">
@@ -63,7 +63,7 @@ El administrador de plataforma configura el remitente, guarda la clave API cifra
 
 **Evidencia:** [ejecución satisfactoria de integración y navegador](https://github.com/atreyu1968/FP360ControlLaboral/actions/runs/47680103151) · [publicación de las cuatro capturas en el repositorio](https://github.com/atreyu1968/FP360ControlLaboral/actions/runs/47680421796). Las imágenes PNG de escritorio y móviles se conservan en [docs/screenshots](docs/screenshots) para no depender de la caducidad de los artefactos de CI.
 
-## Aplicaciones independientes (0.9.9.2-dev)
+## Aplicaciones independientes (0.9.10-dev)
 
 | Aplicación | Ruta del dominio de instalación | Uso |
 |---|---|---|
@@ -216,6 +216,8 @@ bash /opt/fp360-control-laboral/scripts/restore.sh /var/backups/fp360-control-la
 Las copias locales no están cifradas y no incluyen todos los secretos de configuración. Proteja los secretos por separado, configure copias externas cifradas y defina su retención. Después de una restauración, revise la cola antes de volver a activar Resend.
 
 ## Seguridad y privacidad
+
+**Fase 1 de adaptación normativa (0.9.10-dev):** fichaje directo con credenciales en tableta vinculada al centro, sin sesión personal; avisos de privacidad por empresa con historial y confirmación de recepción no condicionante. La geolocalización requiere información específica publicada y no se recoge en el fichaje directo por tableta. Esta fase no acredita cumplimiento integral. Consulte [manual de la fase 1](docs/cumplimiento-fase1.md).
 
 [Revisión técnica de cumplimiento laboral y RGPD (8/12/2026)](docs/cumplimiento-normativo.md). La revisión identifica requisitos pendientes antes de producción y no constituye una certificación jurídica.
 
