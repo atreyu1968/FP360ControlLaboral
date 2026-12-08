@@ -28,6 +28,7 @@ function h(string|int|null $value): string {
     return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 function begin_session(): void {
+    if(session_status()===PHP_SESSION_ACTIVE)return;
     ini_set('session.use_strict_mode', '1');
     ini_set('session.use_only_cookies', '1');
     session_name('FP360SESSION');
@@ -52,8 +53,11 @@ function csrf_check(): void {
 function csrf_field(): string {
     return '<input type="hidden" name="csrf" value="'.h($_SESSION['csrf']).'">';
 }
+function workspace_url(string $path='/'):string {
+    return defined('FP360_WORKER_APP')&&FP360_WORKER_APP?'/worker'.$path:$path;
+}
 function redirect_home(): never {
-    header('Location: /', true, 303);
+    header('Location: '.workspace_url(), true, 303);
     exit;
 }
 function current_user(): ?array {
