@@ -20,6 +20,7 @@
   <a href="#capturas-de-pantalla">Capturas</a> ·
   <a href="#funcionalidades">Funcionalidades</a> ·
   <a href="#instalación">Instalación</a> ·
+  <a href="#despliegue-en-coolify-piloto">Coolify</a> ·
   <a href="#configuración-del-correo-con-resend">Resend</a> ·
   <a href="#documentación">Documentación</a>
 </p>
@@ -158,6 +159,119 @@ Entre en el dominio configurado con las credenciales creadas por el instalador. 
 
 [Guía completa de instalación y mantenimiento](docs/instalacion.md).
 
+## Despliegue en Coolify (piloto)
+
+**Estado a 8/12/2026:** probado en Proxmox, LXC Debian no privilegiado, Coolify 4.7.10 y Docker 29.10.1. Compilación, redes, volúmenes y arranque de MariaDB verificados. Resuelto el disco lleno. El inicializador rechazó claves de 17 caracteres; tras cambiarlas, MariaDB rechaza la autenticación con la nueva contraseña. Pendiente recuperar credenciales, arrancar web/worker, crear administrador y verificar HTTPS externo. Solo datos ficticios.
+
+Esta modalidad es independiente del instalador Ubuntu/systemd. Usar la rama [coolify-pilot](https://github.com/atreyu1968/FP360ControlLaboral/tree/coolify-pilot). No ejecutar los scripts nativos dentro de Docker.
+
+### 1. Preparar Proxmox y Coolify
+
+Instalar [Docker LXC de Community Scripts](https://community-scripts.org/scripts/docker), seguido de su complemento Coolify. Revisar los scripts antes de ejecutarlos; no reinstalar sobre un servicio existente. Docker dentro de LXC es experimental; valorar una VM dedicada.
+
+```bash
+# En el nodo Proxmox:
+curl -fsSL https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/ct/docker.sh -o /root/docker-lxc.sh
+cat /root/docker-lxc.sh
+var_os=debian bash /root/docker-lxc.sh
+```
+
+Elegir LXC no privilegiado con nesting y keyctl, 4 vCPU según capacidad, 4096 MiB RAM, 2048 MiB swap, 100 GiB de disco, IP privada estable y arranque automático. No exponer el socket Docker.
+
+```bash
+# Dentro del LXC Docker:
+curl -fsSL https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/tools/addon/coolify.sh -o /root/coolify-addon.sh
+cat /root/coolify-addon.sh
+bash /root/coolify-addon.sh
+```
+
+Acceder a http://IP-LXC:8000 desde la red de administración. Comprobar almacenamiento disponible antes del primer despliegue.
+
+### 2. Crear el recurso
+
+1. Projects → New Project → production → New Resource → Public Git Repository.
+2. URL: `https://github.com/atreyu1968/FP360ControlLaboral/tree/coolify-pilot`. En la interfaz probada la rama se detectó por la URL.
+3. Docker Compose; base `/`; Compose `/docker-compose.yml`. Nombre: FP360 Control Laboral. Dejar vacíos los comandos pre/post-despliegue y desactivar auto-deploy durante el piloto.
+
+### 3. Variables antes del primer Deploy
+
+Generar tres claves únicas desde una consola privada:
+
+```bash
+for nombre in FP360_DB_ROOT_PASSWORD FP360_DB_PASSWORD FP360_TERMINAL_SECRET; do printf '%s=' "$nombre"; openssl rand -hex 32; done
+```
+
+En Environment Variables, introducir los valores reales (64 caracteres hexadecimales en minúsculas, distintos, sin espacios ni comillas). Completar esta plantilla antes de guardar:
+
+```dotenv
+FP360_DB_ROOT_PASSWORD=
+FP360_DB_PASSWORD=
+FP360_TERMINAL_SECRET=
+FP360_PUBLIC_ORIGIN=https://laboral.example.com
+```
+
+Adaptar el dominio, sin barra final. Activar Runtime Variable y desactivar Build Variable. No incluir secretos en argumentos de compilación, GitHub ni registros. Guardar copia segura externa. Coolify añadió env_file a todos los servicios en el piloto; revisar el aislamiento real de secretos antes de producción.
+
+### 4. Dominio y despliegue
+
+Asignar exclusivamente a web el dominio interno HTTP (ejemplo: http://laboral.example.com), puerto 80. Con TLS en Cloudflare, evitar redirecciones HTTPS internas y dominios www innecesarios. Mantener el origen público HTTPS. Pulsar Deploy.
+
+| Servicio | Estado esperado |
+|---|---|
+| db (MariaDB 11.4) | Healthy |
+| init (migraciones y permisos) | Exited (0), normal |
+| web (PHP 8.3/Apache) | Healthy |
+| worker (cola de avisos) | Running |
+
+En Terminal de web ejecutar `bash /opt/fp360/docker/admin.sh` para crear el primer administrador. No existe usuario predeterminado. No publicar el acceso antes de crear administrador y restringirlo.
+
+Configurar un hostname independiente en Cloudflare Tunnel hacia http://IP-LXC:80, no localhost del nodo. Mantener intacta la ruta de administración de Proxmox. Restringir el piloto mediante Cloudflare Access. Probar primero `curl -I -H 'Host: laboral.example.com' http://IP-LXC:80/`, después HTTPS, fichaje, documentos y persistencia con datos ficticios. El acceso externo aún no está verificado.
+
+### 5. Diagnóstico de incidencias reales
+
+**Disco lleno / Redis MISCONF:** el LXC se creó con 4 GiB y llegó al 100 %. Redis no podía guardar RDB (No space left on device); Coolify y Redis estaban unhealthy. Desde Proxmox comprobar CT y almacenamiento (100 es el ejemplo):
+
+```bash
+pct list
+pct config 100
+pvesm status
+pct exec 100 -- df -h /
+```
+
+Si el disco actual es menor que 100 GiB, hay capacidad suficiente y copia previa cuando corresponda:
+
+```bash
+pct resize 100 rootfs 100G
+pct set 100 --memory 4096 --swap 2048 --cores 4
+pct exec 100 -- df -h /
+pct exec 100 -- free -h
+pct exec 100 -- docker ps -a
+```
+
+Tras ampliar el disco, Coolify y Redis recuperaron el estado healthy. No borrar imágenes o volúmenes ni desactivar la protección de escritura de Redis. Detenerse ante errores del resize.
+
+**init exit 1:** identificar los contenedores actuales mediante `pct exec 100 -- docker ps -a`. Consultar `pct exec 100 -- docker logs --tail 50 NOMBRE_INIT`. Los nombres cambian con cada despliegue.
+
+Si la clave no tiene 64 caracteres, revisar longitud y formato sin imprimir valores:
+
+```bash
+pct exec 100 -- docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' NOMBRE_INIT | awk -F= '/^FP360_(DB_ROOT_PASSWORD|DB_PASSWORD|TERMINAL_SECRET)=/ {v=substr($0,index($0,"=")+1); print $1 ": " length(v) " caracteres | " (length(v)==64 && v ~ /^[0-9a-f]+$/ ? "CORRECTO" : "INCORRECTO")}'
+```
+
+**Access denied después de cambiar claves:** MariaDB inicializa credenciales solo en un volumen nuevo. Cambiar la variable no modifica la contraseña existente. Verificar con el nombre actual de db:
+
+```bash
+pct exec 100 -- docker exec NOMBRE_DB sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --protocol=socket -uroot -Nse "SELECT 1;"'
+```
+
+Si falla, detener los redeploys y realizar una rotación coordinada con la contraseña anterior o una recuperación controlada y respaldada. En el piloto se comprobaron cero tablas antes de cambiar las claves; la recuperación aún no está validada. No borrar volúmenes para resolver un error de contraseña.
+
+### 6. Actualizaciones y copias
+
+Conservar los volúmenes db-data y documents y los secretos originales (el secreto de terminal también protege la clave Resend). No usar docker compose down -v. Antes de actualizar, respaldar MariaDB, documentos, variables y revisión Git fuera del almacenamiento del servidor; ensayar restauración. El inicializador verifica hashes de migraciones; DDL puede quedar parcialmente aplicado si falla. No reintentar a ciegas. Mantener una sola instancia de worker y Resend desactivado hasta verificar su configuración.
+
+[Guía técnica complementaria](docs/coolify.md).
+
 ## Configuración del correo con Resend
 
 1. Verifique su dominio en [Resend Domains](https://resend.com/domains).
@@ -226,6 +340,7 @@ La seguridad, las obligaciones de registro de jornada, conservación, protecció
 
 | Documento | Contenido |
 |---|---|
+| [Coolify (piloto)](docs/coolify.md) | Docker Compose, credenciales y operación |
 | [Instalación y mantenimiento](docs/instalacion.md) | Despliegue, túnel, actualización y copias |
 | [Guía de operación](docs/cierre-funcional.md) | Procedimientos para administración, trabajador y asesoría |
 | [Configuración Resend](docs/resend.md) | Correo, seguridad, cola y diagnóstico |
