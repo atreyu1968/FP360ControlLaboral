@@ -21,7 +21,7 @@ function notification_claim():?array{
 }
 function notification_destination(array $r):?string{
     $u=query("SELECT u.email FROM users u JOIN memberships m ON m.user_id=u.id JOIN companies c ON c.id=m.company_id WHERE u.id=? AND c.id=? AND m.role='employee' AND m.active=1 AND u.active=1 AND c.active=1",[$r['user_id'],$r['company_id']])->fetch();
-    return $u?checked_email($u['email']):null;
+    return $u&&current_membership((int)$r['user_id'],(int)$r['company_id'])?checked_email($u['email']):null;
 }
 function notification_finish(int $id,string $state):void{
     if(!in_array($state,['accepted','failed','cancelled'],true))throw new DomainException('Estado no válido.');
