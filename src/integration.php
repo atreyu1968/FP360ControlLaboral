@@ -25,5 +25,6 @@ function integration_token(string $header):?string {
 }
 function integration_auth(string $header):?array {
     $token=integration_token($header);if(!$token)return null;
-    return query('SELECT k.id,k.company_id,k.created_by FROM integration_keys k JOIN companies c ON c.id=k.company_id JOIN memberships m ON m.company_id=k.company_id AND m.user_id=k.created_by JOIN users u ON u.id=k.created_by WHERE k.token_hash=? AND k.revoked_at IS NULL AND k.expires_at>UTC_TIMESTAMP() AND c.active=1 AND m.active=1 AND m.role=\'company_admin\' AND u.active=1',[hash('sha256',$token)])->fetch()?:null;
+    $r=query('SELECT k.id,k.company_id,k.created_by FROM integration_keys k JOIN companies c ON c.id=k.company_id JOIN memberships m ON m.company_id=k.company_id AND m.user_id=k.created_by JOIN users u ON u.id=k.created_by WHERE k.token_hash=? AND k.revoked_at IS NULL AND k.expires_at>UTC_TIMESTAMP() AND c.active=1 AND m.active=1 AND m.role=\'company_admin\' AND u.active=1',[hash('sha256',$token)])->fetch()?:null;
+    return $r&&current_membership((int)$r['created_by'],(int)$r['company_id'])?$r:null;
 }

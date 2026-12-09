@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require __DIR__.'/../src/bootstrap.php';
+require_once __DIR__.'/../src/bootstrap.php';
 require __DIR__.'/../src/portal.php';
 header('Cache-Control: no-store, private');header('X-Content-Type-Options: nosniff');header('Referrer-Policy: no-referrer');header('X-Frame-Options: DENY');
 begin_session();

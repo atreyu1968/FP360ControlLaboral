@@ -84,10 +84,10 @@ function report_table(array $report,string $type):array {
         $rows[]=['Empresa','Código','Empleado','Fecha local','Trabajo efectivo','Descansos','Estado','Zona horaria'];
         foreach($report['people'] as $p)foreach($p['daily'] as $d)$rows[]=[$report['company'],$p['employee_code'],$p['name'],$d['date'],report_seconds($d['work']),report_seconds($d['pause']),$d['status'],$report['timezone']];
     }elseif($type==='events'){
-        $rows[]=['Empresa','Código','Empleado','Fuente','ID','Movimiento','Fecha hora UTC','Fecha hora local','Canal','Comprobación de ubicación','Distancia (m)','Precisión (m)'];
+        $rows[]=['Empresa','Código','Empleado','Fuente','ID','Movimiento','Fecha hora UTC','Fecha hora local','Canal','Centro del terminal (ID)','Dispositivo (ID)','Comprobación de ubicación','Distancia (m)','Precisión (m)'];
         foreach($report['people'] as $p){
-            foreach($p['originals'] as $e)$rows[]=[$report['company'],$p['employee_code'],$p['name'],'Original',$e['id'],$e['kind'],$e['recorded_at'],report_local($e['recorded_at'],$report['timezone']),$e['channel']??'',$e['location_status']??'',$e['distance_m']??'',$e['accuracy_m']??''];
-            foreach($p['daily'] as $d)foreach($d['events'] as $e)$rows[]=[$report['company'],$p['employee_code'],$p['name'],'Efectivo',$e['id'],$e['kind'],$e['recorded_at'],report_local($e['recorded_at'],$report['timezone']),$e['channel']??'',$e['location_status']??'',$e['distance_m']??'',$e['accuracy_m']??''];
+            foreach($p['originals'] as $e)$rows[]=[$report['company'],$p['employee_code'],$p['name'],'Original',$e['id'],$e['kind'],$e['recorded_at'],report_local($e['recorded_at'],$report['timezone']),$e['channel']??'',$e['terminal_workplace_id']??'',$e['tablet_device_id']??'',$e['location_status']??'',$e['distance_m']??'',$e['accuracy_m']??''];
+            foreach($p['daily'] as $d)foreach($d['events'] as $e)$rows[]=[$report['company'],$p['employee_code'],$p['name'],'Efectivo',$e['id'],$e['kind'],$e['recorded_at'],report_local($e['recorded_at'],$report['timezone']),$e['channel']??'',$e['terminal_workplace_id']??'',$e['tablet_device_id']??'',$e['location_status']??'',$e['distance_m']??'',$e['accuracy_m']??''];
         }
     }elseif($type==='changes'){
         $rows[]=['Empresa','Código','Empleado','Rectificación','Operación','ID original','Original UTC','Movimiento propuesto','Propuesta UTC','Resolución UTC','Responsable ID'];
@@ -112,7 +112,7 @@ function report_grant(int $cid,int $actor,array $data):void {
     if($hours===false)throw new DomainException('Vigencia no válida.');
     db()->beginTransaction();
     try{
-        query('INSERT INTO users(email,name,password_hash) VALUES(?,?,?)',[$email,$name,hash_password($password)]);
+        query('INSERT INTO users(email,name,password_hash,company_scope_id) VALUES(?,?,?,?)',[$email,$name,hash_password($password),$cid]);
         $uid=(int)db()->lastInsertId();
         query("INSERT INTO memberships(company_id,user_id,role) VALUES(?,?,'auditor')",[$cid,$uid]);
         query('INSERT INTO report_access(company_id,user_id,valid_until,range_start,range_end,granted_by) VALUES(?,?,?,?,?,?)',[$cid,$uid,gmdate('Y-m-d H:i:s',time()+$hours*3600),$from,$to,$actor]);

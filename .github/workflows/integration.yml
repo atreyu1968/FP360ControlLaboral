@@ -23,6 +23,7 @@ jobs:
       - name: Integration checks
         env:
           FP360_CI: '1'
+          FP360_PUBLIC_ORIGIN: 'https://fp360.example.invalid'
           FP360_TERMINAL_SECRET: 'ci-only-secret-not-for-production-123456'
           FP360_DSN: 'mysql:host=localhost;dbname=fp360_ci;charset=utf8mb4'
           FP360_DB_USER: fp360_ci

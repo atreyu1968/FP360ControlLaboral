@@ -40,7 +40,7 @@ function staff_import(int $cid,int $actor,string $raw):array{
         staff_validate($cid,$rows);
         foreach($rows as $r){
             $password=bin2hex(random_bytes(16));
-            query('INSERT INTO users(email,name,password_hash) VALUES(?,?,?)',[$r['email'],$r['name'],hash_password($password)]);
+            query('INSERT INTO users(email,name,password_hash,company_scope_id) VALUES(?,?,?,?)',[$r['email'],$r['name'],hash_password($password),$cid]);
             $uid=(int)db()->lastInsertId();
             query("INSERT INTO memberships(company_id,user_id,role) VALUES(?,?,'employee')",[$cid,$uid]);
             query('INSERT INTO employees(company_id,user_id,employee_code,department,workplace_id) VALUES(?,?,?,?,?)',[$cid,$uid,$r['code'],$r['department'],$r['workplace']?:null]);

@@ -3,7 +3,7 @@
 Esta modalidad es independiente del instalador Ubuntu. No ejecutar scripts/install.sh, update.sh, restore.sh ni backup.sh dentro de los servicios Docker: fueron diseñados para un sistema con systemd. Usar exclusivamente datos ficticios hasta validar instalación, seguridad, concurrencia, dispositivos y cumplimiento.
 
 ## Despliegue
-1. Projects > New Project > production > New Resource > Public Repository. URL https://github.com/atreyu1968/FP360ControlLaboral.git. Rama coolify-pilot (hasta que se valide y fusione).
+1. Projects > New Project > production > New Resource > Public Repository. URL https://github.com/atreyu1968/FP360ControlLaboral.git. Rama coolify-pilot (mantener esta rama en el recurso existente).
 2. Build Pack Docker Compose, Base Directory /, Docker Compose Location /docker-compose.yml. Guardar y cargar Compose.
 3. En Environment Variables, introducir tres secretos distintos de 64 caracteres hexadecimales: FP360_DB_ROOT_PASSWORD, FP360_DB_PASSWORD y FP360_TERMINAL_SECRET. Generar cada uno con openssl rand -hex 32 en una consola privada. No publicar los valores ni guardarlos en GitHub. Marcar los secretos como variables de ejecución, no de compilación. En Advanced > Build, seleccionar Managed manually para los build arguments si está disponible.
 4. FP360_PUBLIC_ORIGIN=https://laboral.atreyu.net (ejemplo: adaptar al dominio real, sin barra final).
@@ -21,3 +21,6 @@ El inicializador comprueba hash de las migraciones ya aplicadas y aplica las nue
 
 ## Validación
 Consultar GitHub Actions (Docker Compose pilot). La prueba automatizada no demuestra compatibilidad con el LXC real ni sustituye una auditoría de seguridad.
+
+## Actualización 0.9.10-dev desde la rama existente
+Esta sincronización integra el código funcional de main (incluidas las migraciones 019–022), pero conserva los servicios, variables y volúmenes del piloto. No hay que cambiar la rama, el dominio, las contraseñas ni crear un nuevo recurso. Antes del redespliegue, realizar copia externa comprobada de MariaDB y documentos con web y worker detenidos. El init aplica las migraciones pendientes. Verificar los logs de init y web, y la versión 0.9.10-dev en el escritorio. El apartado Organización > Instalar aplicaciones muestra los QR permanentes de las dos PWA. La aplicación del trabajador es /worker/ y el terminal /tablet/. Mantener la geolocalización desactivada hasta revisar y publicar el aviso de privacidad. Las copias automáticas del Compose alternativo de main no se han trasladado a esta rama: se conserva el procedimiento manual del piloto. No se ha validado este redespliegue en el servidor del operador.

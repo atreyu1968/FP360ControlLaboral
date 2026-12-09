@@ -1,0 +1,15 @@
+CREATE TABLE IF NOT EXISTS tablet_devices (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ company_id BIGINT UNSIGNED NOT NULL,
+ workplace_id BIGINT UNSIGNED NOT NULL,
+ name VARCHAR(100) NOT NULL,
+ pairing_hash CHAR(64) NULL UNIQUE,
+ pairing_until DATETIME(6) NULL,
+ device_hash CHAR(64) NULL UNIQUE,
+ created_by BIGINT UNSIGNED NOT NULL,
+ created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+ paired_at DATETIME(6) NULL,
+ revoked_at DATETIME(6) NULL,
+ FOREIGN KEY(company_id,workplace_id) REFERENCES workplaces(company_id,id),
+ FOREIGN KEY(created_by) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
